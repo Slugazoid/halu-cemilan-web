@@ -19,6 +19,9 @@ class MenuItem extends Model
     /** Label yang bisa dipasang di menu (FR-12). Urutan di sini = urutan tampil. */
     public const array LABELS = ['Best Seller', 'Pedas', 'Baru'];
 
+    /** Batas menu unggulan di beranda (FR-15). */
+    public const int MAX_FEATURED = 8;
+
     protected $guarded = [];
 
     protected function casts(): array

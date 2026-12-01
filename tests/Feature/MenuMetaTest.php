@@ -2,7 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Livewire\Admin\Catalog;
+use App\Livewire\Admin\MenuCategories;
+use App\Livewire\Admin\MenuForm;
 use App\Models\Admin;
 use App\Models\Category;
 use App\Models\MenuItem;
@@ -27,7 +28,7 @@ class MenuMetaTest extends TestCase
 
     private function form()
     {
-        return Livewire::test(Catalog::class)
+        return Livewire::test(MenuForm::class)
             ->set('item.category_id', $this->category->id)
             ->set('item.name', 'Basreng Pedas')
             ->set('item.price', 12000)
@@ -56,8 +57,7 @@ class MenuMetaTest extends TestCase
 
         $menu->update(['meta_title' => 'Judul lama', 'meta_description' => 'Deskripsi lama']);
 
-        Livewire::test(Catalog::class)
-            ->call('editItem', $menu->id)
+        Livewire::test(MenuForm::class, ['menuItemId' => $menu->id])
             ->assertSet('item.meta_title', 'Judul lama')
             ->set('item.meta_title', '')
             ->set('item.meta_description', '   ')
@@ -77,7 +77,7 @@ class MenuMetaTest extends TestCase
 
     public function test_category_meta_is_saved_loaded_and_cleared(): void
     {
-        Livewire::test(Catalog::class)
+        Livewire::test(MenuCategories::class)
             ->call('editCategory', $this->category->id)
             ->set('category.meta_title', 'Camilan Pedas Bandung')
             ->set('category.meta_description', 'Semua camilan pedas.')
@@ -86,7 +86,7 @@ class MenuMetaTest extends TestCase
 
         $this->assertSame('Camilan Pedas Bandung', $this->category->refresh()->meta_title);
 
-        Livewire::test(Catalog::class)
+        Livewire::test(MenuCategories::class)
             ->call('editCategory', $this->category->id)
             ->assertSet('category.meta_title', 'Camilan Pedas Bandung')
             ->set('category.meta_title', '')
@@ -98,7 +98,7 @@ class MenuMetaTest extends TestCase
 
     public function test_category_meta_length_limits(): void
     {
-        Livewire::test(Catalog::class)->set('category.name', 'Basreng')->set('category.meta_title', str_repeat('a', 71))->call('saveCategory')->assertHasErrors('category.meta_title');
-        Livewire::test(Catalog::class)->set('category.name', 'Basreng')->set('category.meta_description', str_repeat('a', 171))->call('saveCategory')->assertHasErrors('category.meta_description');
+        Livewire::test(MenuCategories::class)->set('category.name', 'Basreng')->set('category.meta_title', str_repeat('a', 71))->call('saveCategory')->assertHasErrors('category.meta_title');
+        Livewire::test(MenuCategories::class)->set('category.name', 'Basreng')->set('category.meta_description', str_repeat('a', 171))->call('saveCategory')->assertHasErrors('category.meta_description');
     }
 }

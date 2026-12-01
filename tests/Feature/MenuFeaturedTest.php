@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Livewire\Admin\Catalog;
+use App\Livewire\Admin\MenuDetail;
+use App\Livewire\Admin\MenuForm;
+use App\Livewire\Admin\MenuList;
 use App\Models\Admin;
 use App\Models\Category;
 use App\Models\MenuItem;
@@ -37,10 +39,10 @@ class MenuFeaturedTest extends TestCase
     {
         [$menu] = $this->menus(1);
 
-        Livewire::test(Catalog::class)->call('toggleFeatured', $menu->id)->assertHasNoErrors();
+        Livewire::test(MenuList::class)->call('toggleFeatured', $menu->id)->assertHasNoErrors();
         $this->assertTrue($menu->refresh()->is_featured);
 
-        Livewire::test(Catalog::class)->call('toggleFeatured', $menu->id)->assertHasNoErrors();
+        Livewire::test(MenuList::class)->call('toggleFeatured', $menu->id)->assertHasNoErrors();
         $this->assertFalse($menu->refresh()->is_featured);
     }
 
@@ -49,12 +51,12 @@ class MenuFeaturedTest extends TestCase
         $this->menus(8, featured: true);
         $ninth = $this->category->menuItems()->create(['name' => 'Menu 9', 'slug' => 'menu-9', 'price' => 10000, 'weight_grams' => 100]);
 
-        Livewire::test(Catalog::class)->call('toggleFeatured', $ninth->id)->assertHasErrors('featured');
+        Livewire::test(MenuList::class)->call('toggleFeatured', $ninth->id)->assertHasErrors('featured');
         $this->assertFalse($ninth->refresh()->is_featured);
 
         $first = MenuItem::query()->where('is_featured', true)->first();
-        Livewire::test(Catalog::class)->call('toggleFeatured', $first->id)->assertHasNoErrors();
-        Livewire::test(Catalog::class)->call('toggleFeatured', $ninth->id)->assertHasNoErrors();
+        Livewire::test(MenuList::class)->call('toggleFeatured', $first->id)->assertHasNoErrors();
+        Livewire::test(MenuList::class)->call('toggleFeatured', $ninth->id)->assertHasNoErrors();
 
         $this->assertTrue($ninth->refresh()->is_featured);
         $this->assertSame(8, MenuItem::query()->where('is_featured', true)->count());
@@ -66,7 +68,7 @@ class MenuFeaturedTest extends TestCase
         $featured[0]->delete();
         $other = $this->category->menuItems()->create(['name' => 'Menu 9', 'slug' => 'menu-9', 'price' => 10000, 'weight_grams' => 100]);
 
-        Livewire::test(Catalog::class)->call('toggleFeatured', $other->id)->assertHasNoErrors();
+        Livewire::test(MenuList::class)->call('toggleFeatured', $other->id)->assertHasNoErrors();
 
         $this->assertTrue($other->refresh()->is_featured);
     }
@@ -75,7 +77,7 @@ class MenuFeaturedTest extends TestCase
     {
         $this->menus(8, featured: true);
 
-        Livewire::test(Catalog::class)
+        Livewire::test(MenuForm::class)
             ->set('item.category_id', $this->category->id)
             ->set('item.name', 'Menu Baru')
             ->set('item.price', 10000)
@@ -89,17 +91,19 @@ class MenuFeaturedTest extends TestCase
     {
         $this->menus(3, featured: true);
 
-        Livewire::test(Catalog::class)->assertSee('Menu unggulan: 3 dari 8');
+        Livewire::test(MenuList::class)->assertSee('Menu unggulan: 3 dari 8');
     }
 
-    public function test_toggling_from_the_list_updates_the_open_edit_form(): void
+    public function test_featured_can_be_toggled_from_the_detail_page(): void
     {
         [$menu] = $this->menus(1);
 
-        Livewire::test(Catalog::class)
-            ->call('editItem', $menu->id)
-            ->assertSet('item.is_featured', false)
+        Livewire::test(MenuDetail::class, ['menuItemId' => $menu->id])
+            ->assertSee('Bukan unggulan')
             ->call('toggleFeatured', $menu->id)
-            ->assertSet('item.is_featured', true);
+            ->assertHasNoErrors()
+            ->assertSee('Menu unggulan');
+
+        $this->assertTrue($menu->refresh()->is_featured);
     }
 }
