@@ -22,7 +22,7 @@ class StorefrontController extends Controller
 
         return view('store.home', [
             'store' => $store,
-            'featured' => MenuItem::query()->visible()->where('is_featured', true)->orderBy('sort_order')->limit(8)->get(),
+            'featured' => MenuItem::query()->visible()->with('category')->where('is_featured', true)->orderBy('sort_order')->limit(8)->get(),
         ]);
     }
 

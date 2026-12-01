@@ -47,10 +47,12 @@
  * layout storefront dari store_settings (StoreSetting::themeCss()). Di sini
  * dipetakan ke utilitas Tailwind: bg-brand, text-brand-fg, bg-accent, dst.
  */
+ 
 @theme inline {
-    --color-brand: var(--store-primary);
-    --color-brand-fg: var(--store-on-primary);
-    --color-accent: var(--store-accent);
-    --color-accent-fg: var(--store-on-accent);
-    --font-sans: var(--store-font, 'Instrument Sans', ui-sans-serif, system-ui, sans-serif);
+    --color-brand: var(--store-primary, #C8191B);
+    --color-brand-fg: var(--store-on-primary, #FFFFFF);
+    --color-accent: var(--store-accent, #F6DC18);
+    --color-accent-fg: var(--store-on-accent, #181818);
+
+    --font-sans: "Plus Jakarta Sans", "Poppins", ui-sans-serif, system-ui, sans-serif;
 }

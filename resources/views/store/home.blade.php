@@ -32,3 +32,4 @@
         </section>
     @endif
 @endsection
+--$_REQUEST

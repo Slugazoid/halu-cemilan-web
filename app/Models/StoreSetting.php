@@ -48,8 +48,8 @@ class StoreSetting extends Model
     /** CSS variables tema yang disuntikkan ke <head> layout. */
     public function themeCss(): string
     {
-        $primary = Color::isHex($this->primary_color) ? $this->primary_color : config('theme.default_primary');
-        $accent = Color::isHex($this->accent_color) ? $this->accent_color : config('theme.default_accent');
+        $primary = Color::isHex($this->primary_color, '#C8191B') ? $this->primary_color : config('theme.default_primary');
+        $accent = Color::isHex($this->accent_color, '#F6DC18') ? $this->accent_color : config('theme.default_accent');
         $font = array_key_exists($this->font, config('theme.fonts')) ? $this->font : config('theme.default_font');
 
         return implode('', [

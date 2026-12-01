@@ -1,0 +1,1 @@
+<input {{ $attributes->class('min-h-11 w-full border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-base text-neutral-900 focus-visible:border-neutral-900 focus-visible:outline-2 focus-visible:outline-neutral-900 sm:text-sm') }}>
