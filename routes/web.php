@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminOrderController;
 use App\Http\Controllers\AdminPasswordController;
 use App\Http\Controllers\AdminSessionController;
 use App\Http\Controllers\StorefrontController;
@@ -25,6 +26,8 @@ Route::prefix('admin')->name('admin.')->middleware(PreventAdminIndexing::class)-
         Route::post('/keluar', [AdminSessionController::class, 'destroy'])->name('logout');
         Route::view('/kata-sandi', 'admin.password')->name('password');
         Route::put('/kata-sandi', [AdminPasswordController::class, 'update'])->name('password.update');
+        Route::get('/pesanan/{order:code}', [AdminOrderController::class, 'show'])->can('manage-orders')->name('pesanan.show');
+        Route::put('/pesanan/{order:code}', [AdminOrderController::class, 'update'])->can('manage-orders')->name('pesanan.update');
 
         foreach (config('admin.sections') as $section => $page) {
             $route = Route::view('/'.$section, $page['view'], ['title' => $page['label'], 'section' => $section])->name($section);
