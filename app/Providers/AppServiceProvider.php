@@ -42,6 +42,9 @@ class AppServiceProvider extends ServiceProvider
         ]);
 
         Gate::define('admin-owner', fn (Authenticatable $user): bool => $user instanceof Admin && $user->is_active && $user->isOwner());
+        Gate::define('manage-orders', fn (Authenticatable $user): bool => $user instanceof Admin
+            && $user->is_active && ! $user->must_change_password
+            && in_array($user->role, ['owner', 'staff'], true));
         Livewire::addPersistentMiddleware(EnsureAdminAccess::class);
 
         View::composer('admin.layout', function (\Illuminate\View\View $view): void {

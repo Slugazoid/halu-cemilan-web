@@ -34,7 +34,11 @@ class StorefrontController extends Controller
     public function catalog(Request $request, ?string $slug = null): View
     {
         $store = $this->publishedStore();
-        $categories = Category::query()->whereHas('menuItems', fn (Builder $query) => $query->visible())->orderBy('sort_order')->orderBy('name')->get();
+        $categories = Category::query()
+            ->withVisibleMenus()
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get();
         $category = $slug === null ? null : $categories->firstWhere('slug', $slug);
         abort_if($slug !== null && $category === null, 404);
         $search = $request->string('cari')->trim()->limit(80, '')->toString();
@@ -46,11 +50,12 @@ class StorefrontController extends Controller
             ->when($category, fn (Builder $query) => $query->whereBelongsTo($category))
             ->when($search !== '', fn (Builder $query) => $query->whereLike('menu_items.name', '%'.$search.'%'))
             ->with('category')
+            ->withExists(['optionGroups as has_required_options' => fn (Builder $query) => $query->where('is_required', true)])
             ->orderBy('categories.sort_order')->orderBy('categories.name')->orderBy('categories.id')
             ->orderBy('menu_items.sort_order')->orderBy('menu_items.name')->orderBy('menu_items.id')
-            ->paginate(24)->withQueryString();
+            ->get();
 
-        $itemGroups = $items->getCollection()->groupBy('category_id');
+        $itemGroups = $items->groupBy('category_id');
 
         return view('store.catalog', compact('store', 'categories', 'category', 'items', 'itemGroups', 'search'));
     }

@@ -1,12 +1,103 @@
-@props(['item'])
+@props([
+    'item',
+    'discountedPrice' => null,
+    'discountBadge' => null,
+])
 
-<li @class(['rounded-xl border border-border p-4', 'bg-white' => $item->is_available, 'bg-zinc-100' => ! $item->is_available])>
-    <a href="{{ route('store.item', $item->slug) }}" class="grid min-h-11 grid-cols-[auto_1fr] items-start gap-3 hover:underline">
-        <span class="grid size-11 place-items-center rounded-lg bg-zinc-100 font-semibold" aria-hidden="true">{{ mb_substr($item->name, 0, 1) }}</span>
-        <span class="grid min-w-0 gap-1">
-            <span class="break-words font-semibold">{{ $item->name }}</span>
-            <span class="text-sm text-muted-foreground">Rp {{ number_format($item->price, 0, ',', '.') }} · {{ $item->weight_grams }} g</span>
-            @unless ($item->is_available) <span class="text-sm font-medium">Habis</span> @endunless
-        </span>
+@php
+    $labels = array_values(array_intersect(\App\Models\MenuItem::LABELS, $item->labels ?? []));
+    $finalPrice = $discountedPrice !== null && $discountedPrice < $item->price ? $discountedPrice : $item->price;
+@endphp
+
+<li
+    data-menu-card
+    data-menu-name="{{ mb_strtolower($item->name) }}"
+    @class([
+        'flex flex-row overflow-hidden rounded-xl border border-border transition-colors sm:flex-col',
+        'bg-card text-card-foreground' => $item->is_available,
+        'bg-zinc-100 text-muted-foreground' => ! $item->is_available,
+    ])
+>
+    <a href="{{ route('store.item', $item->slug) }}" class="group my-3 ml-3 block size-24 shrink-0 overflow-hidden rounded-lg bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 sm:m-0 sm:size-auto sm:w-full sm:rounded-none sm:aspect-4/3">
+        @if ($item->photo_url)
+            <img
+                src="{{ $item->photo_url }}"
+                alt="{{ $item->photo_alt_text }}"
+                width="400"
+                height="300"
+                loading="lazy"
+                @class([
+                    'size-full object-cover transition-transform duration-200 group-hover:scale-105',
+                    'opacity-60 grayscale' => ! $item->is_available,
+                ])
+            >
+        @else
+            <div @class([
+                'grid size-full place-items-center text-2xl font-bold select-none sm:text-3xl',
+                'bg-brand text-brand-fg' => $item->is_available,
+                'bg-zinc-200 text-zinc-500' => ! $item->is_available,
+            ]) aria-hidden="true">{{ mb_strtoupper(mb_substr($item->name, 0, 1)) }}</div>
+        @endif
     </a>
+
+    <div class="flex min-w-0 flex-1 flex-col justify-between gap-2 p-3 sm:gap-3 sm:p-4">
+        <div class="grid gap-2">
+            @if (! $item->is_available || $labels !== [] || $discountBadge)
+                <div class="flex flex-wrap gap-1.5">
+                    @unless ($item->is_available)
+                        <span class="rounded-full border border-zinc-300 bg-zinc-200 px-2.5 py-0.5 text-xs font-medium text-zinc-700">Habis</span>
+                    @endunless
+                    @foreach ($labels as $label)
+                        <span class="rounded-full border border-border bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-foreground">{{ $label }}</span>
+                    @endforeach
+                    @if ($discountBadge)
+                        <span class="rounded-full border border-zinc-900 bg-zinc-900 px-2.5 py-0.5 text-xs font-medium text-white">{{ $discountBadge }}</span>
+                    @endif
+                </div>
+            @endif
+
+            <a href="{{ route('store.item', $item->slug) }}" class="font-semibold leading-snug break-words hover:underline focus-visible:outline-2 focus-visible:outline-offset-2">
+                {{ $item->name }}
+            </a>
+        </div>
+
+        <div class="flex items-end justify-between gap-2 pt-1">
+            <div class="grid gap-0.5">
+                {{-- Slot harga coret & diskon: sambungkan setelah OP4 selesai (FR-82) --}}
+                @if ($discountedPrice !== null && $discountedPrice < $item->price)
+                    <del class="text-xs text-muted-foreground">{{ \App\Support\Rupiah::format($item->price) }}</del>
+                    <span class="text-base font-semibold text-foreground">{{ \App\Support\Rupiah::format($discountedPrice) }}</span>
+                @else
+                    <span @class(['text-base font-semibold', 'text-foreground' => $item->is_available])>{{ \App\Support\Rupiah::format($item->price) }}</span>
+                @endif
+                <span class="text-xs text-muted-foreground">{{ $item->weight_grams }} g</span>
+            </div>
+
+            @if ($item->is_available)
+                <button
+                    type="button"
+                    data-add-to-cart
+                    data-menu-id="{{ $item->id }}"
+                    data-menu-slug="{{ $item->slug }}"
+                    data-menu-name="{{ $item->name }}"
+                    data-menu-price="{{ $finalPrice }}"
+                    data-menu-weight="{{ $item->weight_grams }}"
+                    data-menu-photo="{{ $item->photo_url ?? '' }}"
+                    data-has-required-options="{{ ($item->has_required_options ?? false) ? '1' : '0' }}"
+                    class="admin-button admin-button-primary min-h-11 min-w-11 shrink-0 px-3"
+                    aria-label="Tambah {{ $item->name }} ke keranjang"
+                    title="Tambah ke keranjang"
+                >+</button>
+            @else
+                <button
+                    type="button"
+                    disabled
+                    aria-disabled="true"
+                    class="admin-button min-h-11 min-w-11 shrink-0 cursor-not-allowed border border-zinc-300 bg-zinc-200 px-3 text-zinc-500 hover:bg-zinc-200"
+                    aria-label="{{ $item->name }} sedang habis"
+                    title="Menu sedang habis"
+                >+</button>
+            @endif
+        </div>
+    </div>
 </li>
