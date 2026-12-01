@@ -1,24 +1,18 @@
 <div class="grid gap-4">
     @if (session('status'))
-        <p role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{{ session('status') }}</p>
+        <x-admin.toast :message="session('status')" />
     @endif
 
     <section class="min-w-0 rounded-xl border border-border bg-white shadow-xs" aria-label="Daftar pesanan">
         <form wire:submit="applyFilters" class="flex flex-wrap items-center gap-3 border-b border-border p-4 sm:p-5">
-            <div class="relative min-w-0 flex-1 basis-64">
                 <label for="search" class="sr-only">Kode, nama, atau nomor WhatsApp</label>
-                <x-admin.icon name="search" class="pointer-events-none absolute top-3.5 left-3.5 text-zinc-400" />
-                <input id="search" wire:model="search" type="search" maxlength="100"
+                <input id="search" wire:model.live.debounce.350ms="search" type="search" maxlength="100"
                     placeholder="Cari kode pesanan, nama, atau nomor WA…"
-                    class="min-h-11 w-full rounded-lg border border-zinc-200 bg-zinc-50/70 py-2 pr-11 pl-10 text-sm placeholder:text-zinc-500 focus:border-zinc-400 focus:bg-white focus:outline-2 focus:outline-offset-2 focus:outline-zinc-300">
-                <button type="submit" aria-label="Cari pesanan" class="absolute inset-y-0 right-0 grid min-w-11 place-items-center rounded-r-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950">
-                    <span aria-hidden="true">↵</span>
-                </button>
-            </div>
+                    class="admin-input min-w-0 flex-1 basis-56 border-zinc-200">
 
             <label for="statusFilter" class="sr-only">Status pesanan</label>
             <select id="statusFilter" wire:model="statusFilter" wire:change="applyFilters"
-                class="min-h-11 min-w-36 flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:outline-2 focus:outline-offset-2 focus:outline-zinc-300 sm:flex-none">
+                class="admin-input w-auto border-zinc-200">
                 <option value="">Semua status</option>
                 @foreach ($statuses as $status)
                     <option value="{{ $status->value }}">{{ $status->label() }}</option>
@@ -49,6 +43,9 @@
                     <button class="admin-button admin-button-primary w-full">Terapkan filter</button>
                 </div>
             </details>
+
+            <button type="submit" class="admin-button admin-button-outline">Cari</button>
+            <span wire:loading.delay wire:target="search,applyFilters" role="status" class="self-center text-xs text-zinc-500">Mencari…</span>
 
             @if (collect($filters)->contains(fn ($value) => $value !== ''))
                 <button type="button" wire:click="clearFilters" class="min-h-11 px-1 text-sm text-zinc-500 underline-offset-4 hover:text-zinc-900 hover:underline">Reset</button>
@@ -82,8 +79,17 @@
         @endif
 
         <div class="overflow-x-auto rounded-b-xl focus-visible:outline-2" tabindex="0" role="region" aria-label="Tabel pesanan, geser untuk melihat semua kolom">
-            <table class="w-full min-w-[800px] border-collapse text-left text-sm">
+            <table class="w-full min-w-[880px] table-fixed border-collapse text-left text-sm">
                 <caption class="sr-only">Daftar pesanan dari website, terbaru di atas</caption>
+                <colgroup>
+                    <col class="w-14">
+                    <col class="w-28">
+                    <col>
+                    <col class="w-36">
+                    <col class="w-16">
+                    <col class="w-40">
+                    <col class="w-28">
+                </colgroup>
                 <thead class="border-b border-border bg-zinc-50/70 text-xs font-medium text-zinc-500">
                     <tr>
                         <th scope="col" class="w-14 pl-3">
@@ -102,32 +108,32 @@
                         <th scope="col" class="px-4 py-3.5 font-medium">Tanggal</th>
                         <th scope="col" class="px-4 py-3.5 text-right font-medium">Item</th>
                         <th scope="col" class="px-4 py-3.5 text-right font-medium">Total estimasi</th>
-                        <th scope="col" class="px-5 py-3.5 font-medium">Status</th>
+                        <th scope="col" class="px-3 py-3.5 font-medium">Status</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-100">
                     @forelse ($orders as $order)
                         <tr wire:key="order-{{ $order->id }}" @class(['transition-colors hover:bg-zinc-50/70', 'bg-zinc-50' => in_array((string) $order->id, $selected)])>
                             <td class="pl-3">
-                                <label class="flex min-h-16 min-w-11 cursor-pointer items-center justify-center">
+                                <label class="flex min-h-12 min-w-11 cursor-pointer items-center justify-center">
                                     <input type="checkbox" wire:model.live="selected" value="{{ $order->id }}" class="size-4 cursor-pointer rounded border-zinc-300 accent-zinc-900">
                                     <span class="sr-only">Pilih pesanan {{ $order->code }}</span>
                                 </label>
                             </td>
-                            <td class="px-4 py-4">
+                            <td class="px-4 py-3">
                                 <span class="inline-flex min-h-11 items-center whitespace-nowrap font-semibold text-zinc-900">{{ $order->code }}</span>
                             </td>
-                            <td class="px-4 py-4">
+                            <td class="px-4 py-3">
                                 <p class="max-w-56 truncate font-medium" title="{{ $order->customer_name }}">{{ $order->customer_name }}</p>
                                 <p class="mt-1 text-xs text-zinc-500">{{ $order->customer_phone }}</p>
                             </td>
-                            <td class="whitespace-nowrap px-4 py-4">
+                            <td class="whitespace-nowrap px-4 py-3">
                                 <p>{{ $order->created_at->timezone(config('app.timezone'))->format('d M Y') }}</p>
                                 <p class="mt-1 text-xs text-zinc-500">{{ $order->created_at->timezone(config('app.timezone'))->format('H:i') }}</p>
                             </td>
-                            <td class="px-4 py-4 text-right tabular-nums">{{ $order->items_sum_quantity ?? 0 }}</td>
-                            <td class="whitespace-nowrap px-4 py-4 text-right font-medium tabular-nums">{{ \App\Support\Rupiah::format($order->total_estimate) }}</td>
-                            <td class="px-5 py-4">
+                            <td class="px-4 py-3 text-right tabular-nums">{{ $order->items_sum_quantity ?? 0 }}</td>
+                            <td class="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums">{{ \App\Support\Rupiah::format($order->total_estimate) }}</td>
+                            <td class="px-3 py-3">
                                 @php
                                     $badge = match ($order->status) {
                                         \App\Enums\OrderStatus::Ordered => 'bg-sky-50 text-sky-800 ring-sky-200/70',

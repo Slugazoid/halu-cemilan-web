@@ -22,6 +22,8 @@ class Orders extends Component
 
     public string $pageSize = '20';
 
+    public string $jumpPage = '';
+
     #[Locked]
     public int $perPage = 20;
 
@@ -62,6 +64,11 @@ class Orders extends Component
         $this->resetPage();
     }
 
+    public function updatedSearch(): void
+    {
+        $this->applyFilters();
+    }
+
     public function clearFilters(): void
     {
         $this->reset('search', 'statusFilter', 'fromDate', 'toDate', 'filters', 'selected');
@@ -89,6 +96,20 @@ class Orders extends Component
     {
         $ids = $this->query()->paginate($this->perPage)->getCollection()->modelKeys();
         $this->selected = array_map(strval(...), $ids);
+    }
+
+    public function jumpToPage(): void
+    {
+        $lastPage = max(1, (int) ceil($this->query()->count() / $this->perPage));
+        $data = $this->validate([
+            'jumpPage' => ['required', 'integer', 'min:1', 'max:'.$lastPage],
+        ], ['jumpPage.required' => 'Masukkan nomor halaman.', 'jumpPage.integer' => 'Gunakan nomor halaman bulat.',
+            'jumpPage.min' => 'Halaman dimulai dari 1.', 'jumpPage.max' => 'Halaman terakhir adalah '.$lastPage.'.']);
+
+        $this->selected = [];
+        $this->setPage((int) $data['jumpPage']);
+        $this->jumpPage = '';
+        $this->dispatch('order-page-jumped');
     }
 
     public function clearSelection(): void

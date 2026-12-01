@@ -19,6 +19,24 @@ class AdminOrderListTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
+    public function test_manual_page_jump_respects_filters_bounds_and_clears_selection(): void
+    {
+        $this->freezeTime();
+        $this->actingAs(Admin::factory()->owner()->create(), 'admin');
+        Order::factory()->count(35)->create(['status' => OrderStatus::Ordered]);
+
+        $list = Livewire::test(Orders::class)->set('pageSize', '10')->call('applyPageSize')->call('selectPage')
+            ->set('jumpPage', '4')->call('jumpToPage')->assertHasNoErrors()->assertDispatched('order-page-jumped')
+            ->assertSet('selected', [])->assertSet('jumpPage', '')
+            ->assertViewHas('orders', fn ($orders): bool => $orders->currentPage() === 4 && $orders->count() === 5);
+
+        foreach (['0', '5', '1.5', 'abc'] as $invalid) {
+            $list->set('jumpPage', $invalid)->call('jumpToPage')->assertHasErrors('jumpPage')
+                ->assertViewHas('orders', fn ($orders): bool => $orders->currentPage() === 4);
+        }
+        $list->set('statusFilter', 'batal')->call('applyFilters')->set('jumpPage', '2')->call('jumpToPage')->assertHasErrors('jumpPage');
+    }
+
     public static function roles(): array
     {
         return ['owner' => [true], 'staff' => [false]];
@@ -239,7 +257,7 @@ class AdminOrderListTest extends TestCase
         $page->call('clearFilters')
             ->assertViewHas('orders', fn ($orders): bool => $orders->currentPage() === 1 && $orders->total() === 22)
             ->call('nextPage')->call('selectPage')
-            ->set('search', $orders->first()->code)->call('applyFilters')->assertHasNoErrors()
+            ->set('search', $orders->first()->code)->assertHasNoErrors()
             ->assertSet('selected', [])
             ->assertViewHas('orders', fn ($results): bool => $results->currentPage() === 1
                 && $results->getCollection()->modelKeys() === [$orders->first()->id]);
