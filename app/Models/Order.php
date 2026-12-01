@@ -2,21 +2,30 @@
 
 namespace App\Models;
 
+use App\Enums\OrderStatus;
+use Database\Factories\OrderFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Pesanan (tanpa status; BR-23). Semua nilai adalah snapshot saat pesan dibuat (BR-24).
+ * Data pembeli, alamat, dan nilai pesanan adalah snapshot saat pesan dibuat.
+ * Status operasional mengikuti arahan 27 November pada KAN-39.
  * Pada checkout guest, customer_id = null dan customer_phone (628…) jadi identitas.
  */
 class Order extends Model
 {
+    /** @use HasFactory<OrderFactory> */
+    use HasFactory;
+
     protected $guarded = [];
 
     protected function casts(): array
     {
         return [
+            'status' => OrderStatus::class,
+            'status_changed_at' => 'datetime',
             'address_snapshot' => 'array',
             'subtotal' => 'integer',
             'promo_discount' => 'integer',
