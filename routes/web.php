@@ -5,6 +5,7 @@ use App\Http\Controllers\AdminSessionController;
 use App\Http\Controllers\StorefrontController;
 use App\Http\Middleware\EnsureAdminAccess;
 use App\Http\Middleware\PreventAdminIndexing;
+use App\Models\Discount;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [StorefrontController::class, 'home'])->name('home');
@@ -25,6 +26,10 @@ Route::prefix('admin')->name('admin.')->middleware(PreventAdminIndexing::class)-
         Route::post('/keluar', [AdminSessionController::class, 'destroy'])->name('logout');
         Route::view('/kata-sandi', 'admin.password')->name('password');
         Route::put('/kata-sandi', [AdminPasswordController::class, 'update'])->name('password.update');
+        Route::view('/promo/diskon/tambah', 'admin.discounts.form', ['showForm' => true])->can('admin-owner')->name('discounts.create');
+        Route::get('/promo/diskon/{discount}/ubah', fn (Discount $discount) => view('admin.discounts.form', [
+            'showForm' => true, 'discountId' => $discount->id,
+        ]))->can('admin-owner')->name('discounts.edit');
 
         foreach (config('admin.sections') as $section => $page) {
             $route = Route::view('/'.$section, $page['view'], ['title' => $page['label'], 'section' => $section])->name($section);
