@@ -20,7 +20,7 @@
             <div>
                 <p class="px-2 py-1 text-xs font-medium text-muted-foreground">{{ $group }}</p>
                 @foreach (config('admin.sections') as $section => $page)
-                    @continue($page['group'] !== $group || ($section === 'setup' && ($storePublished ?? false)))
+                    @continue($page['group'] !== $group || ($page['owner'] && Gate::denies('admin-owner')) || ($section === 'setup' && ($storePublished ?? false)))
                     <a href="{{ route('admin.'.$section) }}" @if(request()->routeIs('admin.'.$section)) aria-current="page" @endif class="admin-nav">
                         <x-admin.icon :name="$page['icon']" /> {{ $page['label'] }}
                     </a>

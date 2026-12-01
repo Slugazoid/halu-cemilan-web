@@ -8,7 +8,7 @@ return [
         'pelanggan' => ['label' => 'Pelanggan', 'group' => 'Operasional', 'icon' => 'users', 'owner' => false, 'view' => 'admin.pending'],
         'banner' => ['label' => 'Banner', 'group' => 'Operasional', 'icon' => 'image', 'owner' => false, 'view' => 'admin.pending'],
         'statistik' => ['label' => 'Statistik', 'group' => 'Operasional', 'icon' => 'chart', 'owner' => false, 'view' => 'admin.pending'],
-        'promo' => ['label' => 'Diskon & kode promo', 'group' => 'Toko', 'icon' => 'tag', 'owner' => true, 'view' => 'admin.pending'],
+        'promo' => ['label' => 'Diskon & kode promo', 'group' => 'Operasional', 'icon' => 'tag', 'owner' => true, 'view' => 'admin.discounts.index'],
         'profil' => ['label' => 'Profil toko', 'group' => 'Toko', 'icon' => 'store', 'owner' => true, 'view' => 'admin.settings'],
         'tampilan' => ['label' => 'Identitas & tampilan', 'group' => 'Toko', 'icon' => 'image', 'owner' => true, 'view' => 'admin.settings'],
         'pengaturan' => ['label' => 'Pengaturan', 'group' => 'Toko', 'icon' => 'settings', 'owner' => true, 'view' => 'admin.settings'],
