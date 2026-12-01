@@ -89,6 +89,7 @@
                     <col class="w-16">
                     <col class="w-40">
                     <col class="w-28">
+                    <col class="w-20">
                 </colgroup>
                 <thead class="border-b border-border bg-zinc-50/70 text-xs font-medium text-zinc-500">
                     <tr>
@@ -109,6 +110,7 @@
                         <th scope="col" class="px-4 py-3.5 text-right font-medium">Item</th>
                         <th scope="col" class="px-4 py-3.5 text-right font-medium">Total estimasi</th>
                         <th scope="col" class="px-3 py-3.5 font-medium">Status</th>
+                        <th scope="col" class="px-2 py-3.5 font-medium">Tindakan</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-100">
@@ -148,9 +150,12 @@
                                     {{ $order->status->label() }}
                                 </span>
                             </td>
+                            <td class="px-2 py-3">
+                                <a href="{{ route('admin.pesanan.show', $order->code) }}" class="admin-button px-2 font-medium" aria-label="Detail pesanan {{ $order->code }}">Detail</a>
+                            </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="px-6 py-16 text-center text-zinc-500">Belum ada pesanan yang cocok.</td></tr>
+                        <tr><td colspan="8" class="px-6 py-16 text-center text-zinc-500">Belum ada pesanan yang cocok.</td></tr>
                     @endforelse
                 </tbody>
             </table>

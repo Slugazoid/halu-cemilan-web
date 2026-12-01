@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminOrderController;
 use App\Http\Controllers\AdminPasswordController;
 use App\Http\Controllers\AdminSessionController;
 use App\Http\Controllers\StorefrontController;
@@ -26,6 +27,9 @@ Route::prefix('admin')->name('admin.')->middleware(PreventAdminIndexing::class)-
         Route::post('/keluar', [AdminSessionController::class, 'destroy'])->name('logout');
         Route::view('/kata-sandi', 'admin.password')->name('password');
         Route::put('/kata-sandi', [AdminPasswordController::class, 'update'])->name('password.update');
+      
+        Route::get('/pesanan/{order:code}', [AdminOrderController::class, 'show'])->can('manage-orders')->name('pesanan.show');
+        Route::put('/pesanan/{order:code}', [AdminOrderController::class, 'update'])->can('manage-orders')->name('pesanan.update');
         Route::view('/promo/diskon/tambah', 'admin.discounts.form', ['showForm' => true])->can('admin-owner')->name('discounts.create');
         Route::get('/promo/diskon/{discount}/ubah', fn (Discount $discount) => view('admin.discounts.form', [
             'showForm' => true, 'discountId' => $discount->id,
