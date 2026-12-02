@@ -8,6 +8,7 @@ use App\Http\Controllers\StorefrontController;
 use App\Http\Middleware\EnsureAdminAccess;
 use App\Http\Middleware\PreventAdminIndexing;
 use App\Models\Discount;
+use App\Models\PromoCode;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [StorefrontController::class, 'home'])->name('home');
@@ -42,6 +43,9 @@ Route::prefix('admin')->name('admin.')->middleware(PreventAdminIndexing::class)-
         Route::get('/pesanan/{order:code}', [AdminOrderController::class, 'show'])->can('manage-orders')->name('pesanan.show');
         Route::put('/pesanan/{order:code}', [AdminOrderController::class, 'update'])->can('manage-orders')->name('pesanan.update');
         Route::view('/promo/diskon/tambah', 'admin.discounts.form', ['showForm' => true])->can('admin-owner')->name('discounts.create');
+        Route::view('/promo/kode', 'admin.promo-codes.index')->can('admin-owner')->name('promo-codes.index');
+        Route::view('/promo/kode/tambah', 'admin.promo-codes.form')->can('admin-owner')->name('promo-codes.create');
+        Route::get('/promo/kode/{promoCode}/ubah', fn (PromoCode $promoCode) => view('admin.promo-codes.form', ['promoId' => $promoCode->id]))->can('admin-owner')->name('promo-codes.edit');
         Route::get('/promo/diskon/{discount}/ubah', fn (Discount $discount) => view('admin.discounts.form', [
             'showForm' => true, 'discountId' => $discount->id,
         ]))->can('admin-owner')->name('discounts.edit');
