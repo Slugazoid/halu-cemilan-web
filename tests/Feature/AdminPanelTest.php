@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Livewire\Admin\Catalog;
+use App\Livewire\Admin\MenuCategories;
+use App\Livewire\Admin\MenuForm;
+use App\Livewire\Admin\MenuList;
 use App\Livewire\Admin\Setup;
 use App\Livewire\Admin\StaffAccounts;
 use App\Livewire\Admin\StoreSettings;
@@ -81,7 +83,7 @@ class AdminPanelTest extends TestCase
     {
         $this->actingAs(Admin::factory()->create(), 'admin');
 
-        $this->get(route('admin.menu'))->assertOk()->assertSeeLivewire(Catalog::class)->assertDontSee('Identitas &amp; tampilan', false);
+        $this->get(route('admin.menu'))->assertOk()->assertSeeLivewire(MenuList::class)->assertDontSee('Identitas &amp; tampilan', false);
 
         foreach (['setup', 'profil', 'tampilan', 'pengaturan', 'seo', 'promo', 'akun-admin'] as $section) {
             $this->get(route('admin.'.$section))->assertForbidden();
@@ -141,10 +143,10 @@ class AdminPanelTest extends TestCase
 
         Livewire::test(Setup::class)->call('publish')->assertHasErrors('publish');
 
-        Livewire::test(Catalog::class)->set('category.name', 'Basreng')->call('saveCategory')->assertHasNoErrors();
+        Livewire::test(MenuCategories::class)->set('category.name', 'Basreng')->call('saveCategory')->assertHasNoErrors();
         $category = Category::query()->sole();
 
-        Livewire::test(Catalog::class)
+        Livewire::test(MenuForm::class)
             ->set('item.category_id', $category->id)
             ->set('item.name', 'Basreng Pedas')
             ->set('item.price', 12000)
@@ -201,11 +203,11 @@ class AdminPanelTest extends TestCase
             'weight_grams' => 80,
         ]);
 
-        Livewire::test(Catalog::class)->call('toggleAvailability', $item->id)->assertHasNoErrors();
+        Livewire::test(MenuList::class)->call('toggleAvailability', $item->id)->assertHasNoErrors();
         $this->get(route('store.item', $item->slug))->assertOk()->assertSee('Habis');
 
-        Livewire::test(Catalog::class)->call('archiveCategory', $category->id)->assertHasErrors('archive');
-        Livewire::test(Catalog::class)->call('archiveItem', $item->id)->assertHasNoErrors();
+        Livewire::test(MenuCategories::class)->call('archiveCategory', $category->id)->assertHasErrors('archive');
+        Livewire::test(MenuList::class)->call('archiveItem', $item->id)->assertHasNoErrors();
 
         $this->assertSoftDeleted($item);
         $this->get(route('store.item', $item->slug))->assertNotFound();

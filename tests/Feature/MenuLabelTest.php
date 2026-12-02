@@ -2,7 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Livewire\Admin\Catalog;
+use App\Livewire\Admin\MenuForm;
+use App\Livewire\Admin\MenuList;
 use App\Models\Admin;
 use App\Models\Category;
 use App\Models\MenuItem;
@@ -27,7 +28,7 @@ class MenuLabelTest extends TestCase
 
     private function form()
     {
-        return Livewire::test(Catalog::class)
+        return Livewire::test(MenuForm::class)
             ->set('item.category_id', $this->category->id)
             ->set('item.name', 'Basreng Pedas')
             ->set('item.price', 12000)
@@ -61,8 +62,7 @@ class MenuLabelTest extends TestCase
             'name' => 'Basreng Pedas', 'slug' => 'basreng-pedas', 'price' => 12000, 'weight_grams' => 100, 'labels' => ['Pedas'],
         ]);
 
-        Livewire::test(Catalog::class)
-            ->call('editItem', $menu->id)
+        Livewire::test(MenuForm::class, ['menuItemId' => $menu->id])
             ->assertSet('item.labels', ['Pedas'])
             ->set('item.labels', [])
             ->call('saveItem')
@@ -77,7 +77,7 @@ class MenuLabelTest extends TestCase
             'name' => 'Basreng Pedas', 'slug' => 'basreng-pedas', 'price' => 12000, 'weight_grams' => 100, 'labels' => ['Best Seller', 'Pedas'],
         ]);
 
-        Livewire::test(Catalog::class)->assertSee('Best Seller, Pedas');
+        Livewire::test(MenuList::class)->assertSee('Best Seller, Pedas');
     }
 
     public function test_every_label_in_the_seed_data_is_a_valid_label(): void
