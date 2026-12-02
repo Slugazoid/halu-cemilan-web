@@ -8,6 +8,7 @@ use App\Http\Controllers\StorefrontController;
 use App\Http\Middleware\EnsureAdminAccess;
 use App\Http\Middleware\PreventAdminIndexing;
 use App\Models\Discount;
+use App\Models\MenuItem;
 use App\Models\PromoCode;
 use Illuminate\Support\Facades\Route;
 
@@ -49,6 +50,17 @@ Route::prefix('admin')->name('admin.')->middleware(PreventAdminIndexing::class)-
         Route::get('/promo/diskon/{discount}/ubah', fn (Discount $discount) => view('admin.discounts.form', [
             'showForm' => true, 'discountId' => $discount->id,
         ]))->can('admin-owner')->name('discounts.edit');
+
+        Route::prefix('menu')->name('menu.')->group(function (): void {
+            Route::view('/kategori', 'admin.menu.categories', ['title' => 'Kategori menu'])->name('categories');
+            Route::view('/tambah', 'admin.menu.form', ['title' => 'Tambah menu'])->name('create');
+            Route::get('/{menuItem}', fn (MenuItem $menuItem) => view('admin.menu.show', [
+                'title' => $menuItem->name, 'menuItem' => $menuItem,
+            ]))->whereNumber('menuItem')->name('show');
+            Route::get('/{menuItem}/ubah', fn (MenuItem $menuItem) => view('admin.menu.form', [
+                'title' => 'Ubah menu', 'menuItem' => $menuItem,
+            ]))->whereNumber('menuItem')->name('edit');
+        });
 
         foreach (config('admin.sections') as $section => $page) {
             $route = Route::view('/'.$section, $page['view'], ['title' => $page['label'], 'section' => $section])->name($section);

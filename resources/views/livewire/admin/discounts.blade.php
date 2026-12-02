@@ -75,12 +75,12 @@
                         <th scope="col" class="w-12 pl-5 py-4">
                             <input type="checkbox" aria-label="Pilih semua diskon di halaman ini" wire:click="selectPage" x-bind:checked="$wire.selectedDiscountIds.length === {{ $discounts->count() }} && {{ $discounts->count() }} > 0" @disabled($discounts->isEmpty()) x-data x-effect="$el.indeterminate = $wire.selectedDiscountIds.length > 0 && $wire.selectedDiscountIds.length < {{ $discounts->count() }}" class="size-4 cursor-pointer rounded border-zinc-300 accent-zinc-900">
                         </th>
-                        <th scope="col" class="px-5 py-4 font-medium">Diskon</th>
+                        <th scope="col" class="w-40 min-w-40 px-5 py-4 font-medium">Diskon</th>
                         <th scope="col" class="px-4 py-4 font-medium">Berlaku untuk</th>
                         <th scope="col" class="px-4 py-4 font-medium">Periode</th>
                         <th scope="col" class="px-4 py-4 font-medium">Status</th>
                         <th scope="col" class="px-4 py-4 text-center font-medium">Diaktifkan</th>
-                        <th scope="col" class="px-5 py-4 text-right font-medium">Tindakan</th>
+                        <th scope="col" class="px-5 py-4 font-medium">Tindakan</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-100">
@@ -96,13 +96,13 @@
                         @endphp
                         <tr wire:key="discount-{{ $discount->id }}" class="hover:bg-zinc-50/60">
                             <td class="pl-5 py-4"><input type="checkbox" wire:model.live="selectedDiscountIds" value="{{ $discount->id }}" aria-label="Pilih diskon {{ $discount->name }}" class="size-4 cursor-pointer rounded border-zinc-300 accent-zinc-900"></td>
-                            <td class="px-5 py-4">
-                                <p class="font-semibold">{{ $discount->name }}</p>
+                            <td class="w-40 min-w-40 px-5 py-4">
+                                <p class="break-words font-semibold">{{ $discount->name }}</p>
                                 <p class="mt-1 text-xs text-zinc-500">{{ $discount->type === \App\Enums\DiscountType::Percent ? $discount->value.'%' : \App\Support\Rupiah::format($discount->value) }}</p>
                             </td>
-                            <td class="max-w-60 px-4 py-4">
-                                <p class="text-xs text-zinc-500">{{ $discount->categories->isNotEmpty() ? 'Kategori' : 'Menu' }}</p>
-                                <p class="mt-1">{{ $discount->categories->pluck('name')->merge($discount->menuItems->pluck('name'))->implode(', ') ?: 'Target sudah diarsipkan' }}</p>
+                            <td class="w-60 max-w-60 px-4 py-4">
+                                <p class="text-xs text-zinc-500">{{ $discount->categories->isNotEmpty() ? $discount->categories->count().' kategori' : $discount->menuItems->count().' produk' }}</p>
+                                <p class="mt-1 line-clamp-2 break-words">{{ $discount->categories->pluck('name')->merge($discount->menuItems->pluck('name'))->implode(', ') ?: 'Target sudah diarsipkan' }}</p>
                             </td>
                             <td class="whitespace-nowrap px-4 py-4 text-xs text-zinc-600">
                                 <p>{{ $discount->starts_at->timezone(config('app.timezone'))->format('d M Y, H:i') }}</p>
@@ -119,7 +119,7 @@
                                 </button>
                             </td>
                             <td class="px-5 py-4">
-                                <div class="flex justify-end gap-1">
+                                <div class="flex justify-start gap-1">
                                     <button type="button" wire:click="showDetail({{ $discount->id }})" class="admin-button font-medium" aria-label="Detail diskon {{ $discount->name }}">Detail</button>
                                     <a href="{{ route('admin.discounts.edit', $discount) }}" class="admin-button font-medium" aria-label="Ubah diskon {{ $discount->name }}">Ubah</a>
                                     <button type="button" wire:click="confirmDelete({{ $discount->id }})" class="admin-button font-medium text-destructive" aria-label="Hapus diskon {{ $discount->name }}">Hapus</button>

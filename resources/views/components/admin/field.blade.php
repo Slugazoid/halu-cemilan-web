@@ -1,6 +1,6 @@
 @props(['name', 'label'])
 
-<div {{ $attributes->class('grid min-w-0 gap-1.5') }}>
+<div {{ $attributes->class('grid min-w-0 content-start gap-1.5') }}>
     <label for="{{ $name }}" class="text-sm font-medium">{{ $label }}</label>
     {{ $slot }}
     @error($name)

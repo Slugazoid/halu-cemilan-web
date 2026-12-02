@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Livewire\Admin\Catalog;
+use App\Livewire\Admin\MenuCategories;
+use App\Livewire\Admin\MenuForm;
+use App\Livewire\Admin\MenuList;
 use App\Models\Admin;
 use App\Models\Category;
 use App\Models\MenuItem;
@@ -52,11 +54,11 @@ class MenuSortTest extends TestCase
     {
         [$one, , $three] = $this->categories(3);
 
-        Livewire::test(Catalog::class)->call('sortCategory', $three->id, 0)->assertHasNoErrors();
+        Livewire::test(MenuCategories::class)->call('sortCategory', $three->id, 0)->assertHasNoErrors();
 
         $this->assertSame(['Kategori 3', 'Kategori 1', 'Kategori 2'], $this->categoryOrder());
 
-        Livewire::test(Catalog::class)->call('sortCategory', (string) $three->id, 2);
+        Livewire::test(MenuCategories::class)->call('sortCategory', (string) $three->id, 2);
 
         $this->assertSame(['Kategori 1', 'Kategori 2', 'Kategori 3'], $this->categoryOrder());
         $this->assertSame([1, 2, 3], Category::query()->orderBy('sort_order')->pluck('sort_order')->all());
@@ -67,7 +69,7 @@ class MenuSortTest extends TestCase
     {
         [$one, , , $four] = $this->menus(4);
 
-        Livewire::test(Catalog::class)->call('sortItem', $four->id, 1)->assertHasNoErrors();
+        Livewire::test(MenuList::class)->call('sortItem', $four->id, 1)->assertHasNoErrors();
 
         $this->assertSame(['Menu 1', 'Menu 4', 'Menu 2', 'Menu 3'], $this->menuOrder());
         $this->assertSame([1, 2, 3, 4], MenuItem::query()->orderBy('sort_order')->pluck('sort_order')->all());
@@ -81,7 +83,7 @@ class MenuSortTest extends TestCase
         $category->menuItems()->create(['name' => 'B', 'slug' => 'b', 'price' => 1000, 'weight_grams' => 100]);
         $category->menuItems()->create(['name' => 'C', 'slug' => 'c', 'price' => 1000, 'weight_grams' => 100]);
 
-        Livewire::test(Catalog::class)->call('sortItem', $first->id, 2);
+        Livewire::test(MenuList::class)->call('sortItem', $first->id, 2);
 
         $this->assertSame(['B', 'C', 'A'], $this->menuOrder());
         $this->assertSame([1, 2, 3], MenuItem::query()->orderBy('sort_order')->pluck('sort_order')->all());
@@ -91,7 +93,7 @@ class MenuSortTest extends TestCase
     {
         $menus = $this->menus(14);
 
-        Livewire::test(Catalog::class)
+        Livewire::test(MenuList::class)
             ->set('paginators.page', 2)
             ->call('sortItem', $menus[13]->id, 0)
             ->assertHasNoErrors();
@@ -108,9 +110,9 @@ class MenuSortTest extends TestCase
         [$one] = $this->menus(3);
         $before = $this->menuOrder();
 
-        Livewire::test(Catalog::class)->call('sortItem', 99999, 0)->assertHasNoErrors();
+        Livewire::test(MenuList::class)->call('sortItem', 99999, 0)->assertHasNoErrors();
         $one->delete();
-        Livewire::test(Catalog::class)->call('sortItem', $one->id, 1)->assertHasNoErrors();
+        Livewire::test(MenuList::class)->call('sortItem', $one->id, 1)->assertHasNoErrors();
 
         $this->assertSame(['Menu 2', 'Menu 3'], $this->menuOrder());
         $this->assertSame(['Menu 1', 'Menu 2', 'Menu 3'], $before);
@@ -120,28 +122,51 @@ class MenuSortTest extends TestCase
     {
         [$one] = $this->menus(3);
 
-        Livewire::test(Catalog::class)->call('sortItem', $one->id, 50);
+        Livewire::test(MenuList::class)->call('sortItem', $one->id, 50);
 
         $this->assertSame(['Menu 2', 'Menu 3', 'Menu 1'], $this->menuOrder());
     }
 
-    public function test_open_edit_form_shows_the_new_order_number(): void
+    public function test_new_menu_and_category_go_to_the_end_of_the_order(): void
     {
-        [$one, , $three] = $this->menus(3);
+        [, , $three] = $this->menus(3);
 
-        Livewire::test(Catalog::class)
-            ->call('editItem', $three->id)
-            ->assertSet('item.sort_order', 3)
-            ->call('sortItem', $three->id, 0)
-            ->assertSet('item.sort_order', 1);
+        Livewire::test(MenuForm::class)
+            ->set('item.category_id', $three->category_id)
+            ->set('item.name', 'Menu Baru')
+            ->set('item.price', 10000)
+            ->set('item.weight_grams', 100)
+            ->call('saveItem')
+            ->assertHasNoErrors();
 
-        $this->assertSame(2, $one->refresh()->sort_order);
+        $this->assertSame('Menu Baru', last($this->menuOrder()));
+        $this->assertSame(4, MenuItem::query()->where('name', 'Menu Baru')->value('sort_order'));
+
+        Livewire::test(MenuCategories::class)->set('category.name', 'Kategori Baru')->call('saveCategory')->assertHasNoErrors();
+        $this->assertSame('Kategori Baru', last($this->categoryOrder()));
+    }
+
+    public function test_dragging_is_disabled_while_filtered_or_sorted_differently(): void
+    {
+        [$one, $two] = $this->menus(2);
+
+        Livewire::test(MenuList::class)
+            ->set('sort', 'termahal')
+            ->assertDontSeeHtml('wire:sort="sortItem"')
+            ->call('sortItem', $two->id, 0)
+            ->set('sort', 'manual')
+            ->set('search', 'Menu')
+            ->assertDontSeeHtml('wire:sort="sortItem"')
+            ->call('sortItem', $two->id, 0);
+
+        $this->assertSame(['Menu 1', 'Menu 2'], $this->menuOrder());
+        $this->assertSame(1, $one->refresh()->sort_order);
     }
 
     public function test_list_renders_drag_handles(): void
     {
         $this->menus(2);
 
-        Livewire::test(Catalog::class)->assertSeeHtml('wire:sort="sortItem"')->assertSeeHtml('wire:sort:handle');
+        Livewire::test(MenuList::class)->assertSeeHtml('wire:sort="sortItem"')->assertSeeHtml('wire:sort:handle');
     }
 }

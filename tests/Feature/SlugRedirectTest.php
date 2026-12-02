@@ -2,7 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Livewire\Admin\Catalog;
+use App\Livewire\Admin\MenuCategories;
+use App\Livewire\Admin\MenuForm;
 use App\Models\Admin;
 use App\Models\Category;
 use App\Models\MenuItem;
@@ -39,8 +40,7 @@ class SlugRedirectTest extends TestCase
 
     private function renameMenu(MenuItem $menu, string $slug): void
     {
-        Livewire::test(Catalog::class)
-            ->call('editItem', $menu->id)
+        Livewire::test(MenuForm::class, ['menuItemId' => $menu->id])
             ->set('item.slug', $slug)
             ->call('saveItem')
             ->assertHasNoErrors();
@@ -51,7 +51,7 @@ class SlugRedirectTest extends TestCase
         $category = $this->category();
 
         foreach (['Basreng Pedas', 'Basreng Pedas'] as $name) {
-            Livewire::test(Catalog::class)
+            Livewire::test(MenuForm::class)
                 ->set('item.category_id', $category->id)
                 ->set('item.name', $name)
                 ->set('item.price', 12000)
@@ -79,8 +79,7 @@ class SlugRedirectTest extends TestCase
     {
         $menu = $this->menu($this->category());
 
-        Livewire::test(Catalog::class)
-            ->call('editItem', $menu->id)
+        Livewire::test(MenuForm::class, ['menuItemId' => $menu->id])
             ->set('item.price', 16000)
             ->call('saveItem')
             ->assertHasNoErrors();
@@ -130,7 +129,7 @@ class SlugRedirectTest extends TestCase
         $category = $this->category('camilan');
         $this->menu($category);
 
-        Livewire::test(Catalog::class)
+        Livewire::test(MenuCategories::class)
             ->call('editCategory', $category->id)
             ->set('category.slug', 'camilan-pedas')
             ->call('saveCategory')
