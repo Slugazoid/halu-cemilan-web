@@ -7,7 +7,7 @@
 return [
 
     // Akun pelanggan, riwayat, OTP, alamat berjenjang, menu admin Pelanggan,
-    // statistik pelanggan baru/kembali, promo "khusus pelanggan baru",
+    // statistik pelanggan baru/kembali,
     // halaman /daftar /masuk /profil. Checkout memakai mode guest selama false.
     'customer_accounts' => (bool) env('FEATURE_CUSTOMER_ACCOUNTS', false),
 

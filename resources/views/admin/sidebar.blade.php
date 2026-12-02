@@ -11,7 +11,7 @@
 
     <nav class="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto" aria-label="Navigasi admin">
         <a href="{{ route('admin.dashboard') }}" @if(request()->routeIs('admin.dashboard')) aria-current="page" @endif class="admin-nav">
-            <x-admin.icon name="dashboard" /> Dasboard
+            <x-admin.icon name="dashboard" /> Dashboard
         </a>
         @foreach (['Operasional', 'Toko'] as $group)
             @if ($group === 'Toko' && Gate::denies('admin-owner'))

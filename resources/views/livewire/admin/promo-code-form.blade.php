@@ -32,6 +32,7 @@
             </div>
             <p class="text-xs text-zinc-500">Kuota kosong = tanpa batas. Pemakaian dihitung per nomor WA (628…). Pesanan batal tetap dihitung.</p>
             <label class="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" wire:model="form.new_customers_only" class="size-4 accent-zinc-900">Khusus pelanggan baru</label>
+            <p class="text-xs text-zinc-500">Nomor WA belum pernah digunakan untuk memesan.</p>
             @error('form.new_customers_only') <p role="alert" class="text-sm text-destructive">{{ $message }}</p> @enderror
         </x-admin.card>
         <x-admin.card title="Periode dan aktivasi">

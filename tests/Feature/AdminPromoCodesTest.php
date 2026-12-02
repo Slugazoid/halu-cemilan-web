@@ -7,6 +7,7 @@ use App\Livewire\Admin\PromoCodes;
 use App\Models\Admin;
 use App\Models\Order;
 use App\Models\PromoCode;
+use App\Services\PromoCodeService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -127,12 +128,14 @@ class AdminPromoCodesTest extends TestCase
             ->assertViewHas('promos', fn ($p): bool => $p->total() === 0)->assertSee('Belum ada kode promo yang cocok.');
     }
 
-    public function test_owner_can_prepare_new_customer_only_codes_before_customer_accounts_are_enabled(): void
+    public function test_owner_creates_new_customer_promo_that_works_for_guest_whatsapp(): void
     {
+        $this->travelTo('2026-12-06 12:00:00');
         $this->actingAs(Admin::factory()->owner()->create(), 'admin');
         config(['features.customer_accounts' => false]);
         $this->form()->set('form.new_customers_only', true)->call('save')->assertHasNoErrors();
         $this->assertTrue(PromoCode::query()->sole()->new_customers_only);
+        $this->assertTrue(app(PromoCodeService::class)->validate('HEMAT10', 10000, '081234567890')['valid']);
     }
 
     public function test_active_overview_includes_all_active_codes_and_ignores_list_filters(): void
