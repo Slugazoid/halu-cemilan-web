@@ -17,9 +17,9 @@ class MenuCategories extends Component
 {
     use LocksStore;
 
-    private const array FIELDS = ['name', 'slug', 'description', 'meta_title', 'meta_description'];
+    private const array FIELDS = ['name', 'slug', 'description'];
 
-    public array $category = ['name' => '', 'slug' => '', 'description' => '', 'meta_title' => '', 'meta_description' => ''];
+    public array $category = ['name' => '', 'slug' => '', 'description' => ''];
 
     #[Locked]
     public ?int $editingCategory = null;
@@ -40,14 +40,10 @@ class MenuCategories extends Component
             'category' => ['required', 'array:'.implode(',', self::FIELDS)],
             'category.name' => ['required', 'string', 'max:60'],
             'category.slug' => ['nullable', 'string', 'max:60'],
-            'category.meta_title' => ['nullable', 'string', 'max:70'],
-            'category.meta_description' => ['nullable', 'string', 'max:170'],
             'category.description' => ['nullable', 'string', 'max:5000'],
         ])['category'];
 
-        foreach (['description', 'meta_title', 'meta_description'] as $field) {
-            $data[$field] = filled($data[$field] ?? null) ? trim($data[$field]) : null;
-        }
+        $data['description'] = filled($data['description'] ?? null) ? trim($data['description']) : null;
 
         $data['name'] = trim($data['name']);
         $redirects = app(RedirectService::class);

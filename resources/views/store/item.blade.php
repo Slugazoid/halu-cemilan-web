@@ -1,7 +1,5 @@
 @extends('store.layout')
 
-@section('title', $item->name.' · '.$store->name)
-@section('description', $item->description ?: ($item->name.' di '.$store->name.'.'))
 @section('content')
     <article class="grid max-w-2xl gap-4 rounded-2xl border border-border bg-white p-5 sm:p-8">
         <nav class="text-sm text-muted-foreground" aria-label="Breadcrumb">
