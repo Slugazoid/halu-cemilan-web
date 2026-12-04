@@ -1,6 +1,5 @@
 @extends('store.layout')
 
-@section('title', 'Tentang · '.$store->name)
 @section('content')
     <article class="grid max-w-prose gap-5">
         <h1 class="text-3xl font-semibold tracking-tight">Tentang {{ $store->name }}</h1>

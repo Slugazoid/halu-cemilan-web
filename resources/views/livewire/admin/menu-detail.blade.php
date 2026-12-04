@@ -110,19 +110,11 @@
                 @endforelse
             </x-admin.card>
 
-            <x-admin.card title="Alamat dan SEO">
+            <x-admin.card title="Alamat dan foto">
                 <dl class="grid gap-4 text-sm">
                     <div class="grid gap-0.5">
                         <dt class="text-muted-foreground">Alamat halaman</dt>
                         <dd class="break-all">/menu/{{ $menu->slug }}</dd>
-                    </div>
-                    <div class="grid gap-0.5">
-                        <dt class="text-muted-foreground">Judul SEO</dt>
-                        <dd>{{ $menu->meta_title ?: 'Bawaan (otomatis)' }}</dd>
-                    </div>
-                    <div class="grid gap-0.5">
-                        <dt class="text-muted-foreground">Deskripsi SEO</dt>
-                        <dd>{{ $menu->meta_description ?: 'Bawaan (otomatis)' }}</dd>
                     </div>
                     <div class="grid gap-0.5">
                         <dt class="text-muted-foreground">Teks alternatif foto</dt>

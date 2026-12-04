@@ -3,13 +3,14 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', $store->meta_title ?: ($store->name ?: 'Segera hadir'))</title>
-    <meta name="description" content="@yield('description', $store->meta_description ?: ($store->tagline ?: 'Informasi dan menu toko.'))">
+    @php $seo ??= \App\Support\SeoMeta::home($store); @endphp
+    <title>{{ $seo['title'] }}</title>
+    <meta name="description" content="{{ $seo['description'] }}">
     <link rel="canonical" href="{{ url()->current() }}">
     @if ($store->is_published)
         <meta property="og:site_name" content="{{ $store->name }}">
-        <meta property="og:title" content="@yield('title', $store->meta_title ?: $store->name)">
-        <meta property="og:description" content="@yield('description', $store->meta_description ?: ($store->tagline ?: 'Informasi dan menu toko.'))">
+        <meta property="og:title" content="{{ $seo['title'] }}">
+        <meta property="og:description" content="{{ $seo['description'] }}">
         <meta property="og:url" content="{{ url()->current() }}">
         @if ($store->gsc_verification)
             <meta name="google-site-verification" content="{{ $store->gsc_verification }}">

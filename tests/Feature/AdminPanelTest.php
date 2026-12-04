@@ -85,7 +85,7 @@ class AdminPanelTest extends TestCase
 
         $this->get(route('admin.menu'))->assertOk()->assertSeeLivewire(MenuList::class)->assertDontSee('Identitas &amp; tampilan', false);
 
-        foreach (['setup', 'profil', 'tampilan', 'pengaturan', 'seo', 'promo', 'akun-admin'] as $section) {
+        foreach (['setup', 'profil', 'tampilan', 'pengaturan', 'promo', 'akun-admin'] as $section) {
             $this->get(route('admin.'.$section))->assertForbidden();
         }
 

@@ -140,18 +140,6 @@
         </fieldset>
     </x-admin.card>
 
-    <details class="rounded-xl border border-border bg-card p-5 shadow-xs sm:p-6" @if ($errors->hasAny(['item.meta_title', 'item.meta_description'])) open @endif>
-        <summary class="cursor-pointer font-semibold">SEO (opsional)</summary>
-        <div class="mt-4 grid gap-4 sm:grid-cols-2">
-            <x-admin.field name="item.meta_title" label="Judul SEO (maks. 70)">
-                <input id="item.meta_title" wire:model="item.meta_title" class="admin-input" maxlength="70" placeholder="kosongkan = judul bawaan">
-            </x-admin.field>
-            <x-admin.field name="item.meta_description" label="Deskripsi SEO (maks. 170)">
-                <textarea id="item.meta_description" wire:model="item.meta_description" class="admin-input" rows="2" maxlength="170" placeholder="kosongkan = deskripsi bawaan"></textarea>
-            </x-admin.field>
-        </div>
-    </details>
-
     <div class="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
         <button class="admin-button admin-button-primary" wire:loading.attr="disabled" wire:target="saveItem,photo" @disabled($categories->isEmpty())>
             <span wire:loading.remove wire:target="saveItem">Simpan menu</span>

@@ -19,15 +19,15 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * Matriks akses dashboard (BR-34): Staf dan Pemilik sama-sama mengelola menu, kategori, slug, meta SEO,
- * foto, varian, label, unggulan, dan urutan. Bagian toko (setup, profil, tampilan, pengaturan, SEO toko,
+ * Matriks akses dashboard (BR-34): Staf dan Pemilik sama-sama mengelola menu, kategori, slug,
+ * foto, varian, label, unggulan, dan urutan. Bagian toko (setup, profil, tampilan, pengaturan,
  * promo, akun admin) hanya untuk Pemilik.
  */
 class AdminAccessTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
-    private const array OWNER_ONLY = ['setup', 'promo', 'profil', 'tampilan', 'pengaturan', 'seo', 'akun-admin'];
+    private const array OWNER_ONLY = ['setup', 'promo', 'profil', 'tampilan', 'pengaturan', 'akun-admin'];
 
     private const array SHARED = ['pesanan', 'menu', 'pelanggan', 'banner', 'statistik'];
 
@@ -58,11 +58,9 @@ class AdminAccessTest extends TestCase
 
         Livewire::test(MenuCategories::class)
             ->set('category.name', 'Basreng')
-            ->set('category.meta_title', 'Basreng Bandung')
             ->call('saveCategory')
             ->assertHasNoErrors();
         $category = Category::query()->sole();
-        $this->assertSame('Basreng Bandung', $category->meta_title);
 
         Livewire::test(MenuForm::class)
             ->set('item.category_id', $category->id)
@@ -70,7 +68,6 @@ class AdminAccessTest extends TestCase
             ->set('item.slug', 'basreng-pedas')
             ->set('item.price', 12000)
             ->set('item.weight_grams', 100)
-            ->set('item.meta_title', 'Basreng Pedas Bandung')
             ->set('item.labels', ['Pedas'])
             ->set('item.is_featured', true)
             ->call('addGroup')
@@ -80,7 +77,6 @@ class AdminAccessTest extends TestCase
             ->assertHasNoErrors();
 
         $menu = MenuItem::query()->sole();
-        $this->assertSame('Basreng Pedas Bandung', $menu->meta_title);
         $this->assertSame(['Pedas'], $menu->labels);
         $this->assertTrue($menu->is_featured);
         $this->assertSame(1, $menu->optionGroups()->count());
@@ -149,7 +145,7 @@ class AdminAccessTest extends TestCase
         Livewire::test(Setup::class)->assertForbidden();
         Livewire::test(StaffAccounts::class)->assertForbidden();
 
-        foreach (['profil', 'tampilan', 'pengaturan', 'seo'] as $section) {
+        foreach (['profil', 'tampilan', 'pengaturan'] as $section) {
             Livewire::test(StoreSettings::class, ['section' => $section])->assertForbidden();
         }
     }

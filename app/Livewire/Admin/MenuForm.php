@@ -27,7 +27,7 @@ class MenuForm extends Component
 
     private const array ITEM_DEFAULTS = [
         'category_id' => '', 'name' => '', 'slug' => '', 'description' => '', 'price' => '', 'weight_grams' => '',
-        'photo_alt' => '', 'meta_title' => '', 'meta_description' => '', 'labels' => [], 'ingredients' => '', 'shelf_life' => '',
+        'photo_alt' => '', 'labels' => [], 'ingredients' => '', 'shelf_life' => '',
         'is_visible' => true, 'is_available' => true, 'is_featured' => false,
     ];
 
@@ -92,8 +92,6 @@ class MenuForm extends Component
             'item.name' => ['required', 'string', 'max:80'],
             'item.slug' => ['nullable', 'string', 'max:60'],
             'item.photo_alt' => ['nullable', 'string', 'max:125'],
-            'item.meta_title' => ['nullable', 'string', 'max:70'],
-            'item.meta_description' => ['nullable', 'string', 'max:170'],
             'item.labels' => ['nullable', 'array'],
             'item.labels.*' => ['string', Rule::in(MenuItem::LABELS)],
             'photo' => ['nullable', ...ImageService::rules()],
@@ -120,7 +118,7 @@ class MenuForm extends Component
         $groups = $validated['groups'] ?? [];
         $data['name'] = trim($data['name']);
 
-        foreach (['photo_alt', 'meta_title', 'meta_description', 'description', 'ingredients', 'shelf_life'] as $field) {
+        foreach (['photo_alt', 'description', 'ingredients', 'shelf_life'] as $field) {
             $data[$field] = filled($data[$field] ?? null) ? trim($data[$field]) : null;
         }
 

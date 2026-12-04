@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\MenuItem;
 use App\Models\StoreSetting;
+use App\Support\SeoMeta;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -17,18 +18,21 @@ class StorefrontController extends Controller
         $store = $this->store();
 
         if (! $store->is_published) {
-            return view('store.home', ['store' => $store, 'featured' => collect()]);
+            return view('store.home', ['store' => $store, 'featured' => collect(), 'seo' => SeoMeta::home($store)]);
         }
 
         return view('store.home', [
             'store' => $store,
             'featured' => MenuItem::query()->visible()->where('is_featured', true)->orderBy('sort_order')->limit(8)->get(),
+            'seo' => SeoMeta::home($store),
         ]);
     }
 
     public function about(): View
     {
-        return view('store.about', ['store' => $this->publishedStore()]);
+        $store = $this->publishedStore();
+
+        return view('store.about', ['store' => $store, 'seo' => SeoMeta::about($store)]);
     }
 
     public function catalog(Request $request, ?string $slug = null): View
@@ -57,7 +61,9 @@ class StorefrontController extends Controller
 
         $itemGroups = $items->groupBy('category_id');
 
-        return view('store.catalog', compact('store', 'categories', 'category', 'items', 'itemGroups', 'search'));
+        $seo = SeoMeta::catalog($store, $category);
+
+        return view('store.catalog', compact('store', 'categories', 'category', 'items', 'itemGroups', 'search', 'seo'));
     }
 
     public function item(string $slug): View
@@ -65,7 +71,9 @@ class StorefrontController extends Controller
         $store = $this->publishedStore();
         $item = MenuItem::query()->visible()->with('category')->where('slug', $slug)->firstOrFail();
 
-        return view('store.item', compact('store', 'item'));
+        $seo = SeoMeta::item($store, $item);
+
+        return view('store.item', compact('store', 'item', 'seo'));
     }
 
     public function legal(Request $request): View
@@ -74,10 +82,12 @@ class StorefrontController extends Controller
         $privacy = $request->routeIs('store.privacy');
         $content = $privacy ? $store->privacy_policy : $store->terms;
         abort_if(blank($content), 404);
+        $title = $privacy ? 'Kebijakan Privasi' : 'Syarat & Ketentuan';
 
         return view('store.legal', [
             'store' => $store,
-            'title' => $privacy ? 'Kebijakan Privasi' : 'Syarat & Ketentuan',
+            'title' => $title,
+            'seo' => SeoMeta::page($store, $title),
             'content' => $content,
         ]);
     }

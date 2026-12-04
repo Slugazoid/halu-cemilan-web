@@ -46,17 +46,6 @@
             <x-admin.field name="category.description" label="Deskripsi singkat (opsional)">
                 <textarea id="category.description" wire:model="category.description" class="admin-input" rows="2"></textarea>
             </x-admin.field>
-            <details class="grid gap-3 rounded-lg border border-border p-3" @if ($errors->hasAny(['category.meta_title', 'category.meta_description'])) open @endif>
-                <summary class="cursor-pointer text-sm font-medium">SEO (opsional)</summary>
-                <div class="mt-3 grid gap-3">
-                    <x-admin.field name="category.meta_title" label="Judul SEO (maks. 70)">
-                        <input id="category.meta_title" wire:model="category.meta_title" class="admin-input" maxlength="70" placeholder="kosongkan = judul bawaan">
-                    </x-admin.field>
-                    <x-admin.field name="category.meta_description" label="Deskripsi SEO (maks. 170)">
-                        <textarea id="category.meta_description" wire:model="category.meta_description" class="admin-input" rows="2" maxlength="170" placeholder="kosongkan = deskripsi bawaan"></textarea>
-                    </x-admin.field>
-                </div>
-            </details>
             <div class="flex flex-wrap gap-2">
                 <button class="admin-button admin-button-primary" wire:loading.attr="disabled" wire:target="saveCategory">{{ $editingCategory ? 'Simpan perubahan' : 'Tambah kategori' }}</button>
                 @if ($editingCategory)

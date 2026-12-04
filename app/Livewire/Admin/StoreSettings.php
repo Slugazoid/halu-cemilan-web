@@ -70,11 +70,6 @@ class StoreSettings extends Component
                 'privacy_policy' => ['nullable', 'string', 'max:30000'],
                 'terms' => ['nullable', 'string', 'max:30000'],
             ],
-            'seo' => [
-                'meta_title' => ['nullable', 'string', 'max:70'],
-                'meta_description' => ['nullable', 'string', 'max:170'],
-                'gsc_verification' => ['nullable', 'string', 'max:255'],
-            ],
         };
     }
 

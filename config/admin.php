@@ -12,7 +12,6 @@ return [
         'profil' => ['label' => 'Profil toko', 'group' => 'Toko', 'icon' => 'store', 'owner' => true, 'view' => 'admin.settings'],
         'tampilan' => ['label' => 'Identitas & tampilan', 'group' => 'Toko', 'icon' => 'image', 'owner' => true, 'view' => 'admin.settings'],
         'pengaturan' => ['label' => 'Pengaturan', 'group' => 'Toko', 'icon' => 'settings', 'owner' => true, 'view' => 'admin.settings'],
-        'seo' => ['label' => 'SEO toko', 'group' => 'Toko', 'icon' => 'search', 'owner' => true, 'view' => 'admin.settings'],
         'akun-admin' => ['label' => 'Akun admin', 'group' => 'Toko', 'icon' => 'users', 'owner' => true, 'view' => 'admin.staff'],
     ],
 ];

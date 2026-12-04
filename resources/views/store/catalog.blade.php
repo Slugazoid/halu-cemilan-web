@@ -1,6 +1,5 @@
 @extends('store.layout')
 
-@section('title', ($category?->name ?? 'Menu').' · '.$store->name)
 @section('content')
     <div
         class="grid gap-6"

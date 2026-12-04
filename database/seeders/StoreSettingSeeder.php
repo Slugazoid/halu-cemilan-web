@@ -28,8 +28,6 @@ class StoreSettingSeeder extends Seeder
             'message_greeting' => 'Halo '.$store['name'].', saya mau pesan',
             'message_closing' => 'Terima kasih!',
             'order_code_prefix' => $store['order_code_prefix'],
-            'meta_title' => $store['name'].' — '.$store['city'],
-            'meta_description' => $store['tagline'],
             'domain' => parse_url(config('app.url'), PHP_URL_HOST) ?: 'localhost',
             // Mock sudah punya nama, nomor WA, dan menu Tersedia (BR-32).
             'is_published' => true,

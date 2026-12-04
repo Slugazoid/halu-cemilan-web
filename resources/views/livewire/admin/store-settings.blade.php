@@ -10,8 +10,6 @@
                     'shipping_info' => 'Informasi pengiriman', 'order_code_prefix' => 'Awalan kode pesanan (2–3 huruf kapital)',
                     'message_greeting' => 'Salam pembuka WhatsApp', 'message_closing' => 'Salam penutup WhatsApp',
                     'privacy_policy' => 'Kebijakan Privasi', 'terms' => 'Syarat & Ketentuan',
-                    'meta_title' => 'Judul halaman (maks. 70 karakter)', 'meta_description' => 'Deskripsi halaman (maks. 170 karakter)',
-                    'gsc_verification' => 'Kode verifikasi Google Search Console',
                 ];
             @endphp
             @foreach ($fieldNames as $field)
@@ -22,7 +20,7 @@
                             <option value="hangat">Hangat</option>
                             <option value="kontras">Kontras</option>
                         </select>
-                    @elseif (in_array($field, ['description', 'address', 'opening_hours', 'shipping_info', 'privacy_policy', 'terms', 'meta_description'], true))
+                    @elseif (in_array($field, ['description', 'address', 'opening_hours', 'shipping_info', 'privacy_policy', 'terms'], true))
                         <textarea id="fields.{{ $field }}" wire:model="fields.{{ $field }}" class="admin-input" rows="3"></textarea>
                     @elseif (in_array($field, ['primary_color', 'accent_color'], true))
                         <input id="fields.{{ $field }}" wire:model="fields.{{ $field }}" class="admin-input w-28" type="color">
