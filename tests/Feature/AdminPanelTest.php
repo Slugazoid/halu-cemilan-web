@@ -7,6 +7,7 @@ use App\Livewire\Admin\MenuForm;
 use App\Livewire\Admin\MenuList;
 use App\Livewire\Admin\Setup;
 use App\Livewire\Admin\StaffAccounts;
+use App\Livewire\Admin\StoreProfile;
 use App\Livewire\Admin\StoreSettings;
 use App\Models\Admin;
 use App\Models\Category;
@@ -89,7 +90,7 @@ class AdminPanelTest extends TestCase
             $this->get(route('admin.'.$section))->assertForbidden();
         }
 
-        Livewire::test(StoreSettings::class, ['section' => 'profil'])->assertForbidden();
+        Livewire::test(StoreProfile::class)->assertForbidden();
     }
 
     public function test_owner_staff_reset_revokes_the_previous_session_and_keeps_an_audit_record(): void
@@ -120,12 +121,11 @@ class AdminPanelTest extends TestCase
 
         Livewire::test(Setup::class)->call('publish')->assertHasErrors('publish');
 
-        Livewire::test(StoreSettings::class, ['section' => 'profil'])
+        Livewire::test(StoreProfile::class)
             ->set('fields.name', 'Toko Contoh')
             ->set('fields.description', 'Cerita toko')
             ->call('save')
-            ->assertHasNoErrors()
-            ->assertRedirect(route('admin.profil'));
+            ->assertHasNoErrors();
 
         Livewire::test(StoreSettings::class, ['section' => 'pengaturan'])
             ->set('fields.whatsapp_number', '0812 3456 7890')
