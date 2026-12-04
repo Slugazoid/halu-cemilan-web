@@ -30,6 +30,18 @@
                     @endif
                 </x-admin.field>
             @endforeach
+            @if ($section === 'pengaturan')
+                <fieldset class="grid gap-4 border-t border-zinc-200 pt-4">
+                    <legend class="font-semibold">Teks tombol</legend>
+                    <p class="text-sm text-muted-foreground">Kosongkan untuk memakai teks bawaan.</p>
+                    @foreach (config('store.button_labels') as $key => $button)
+                        <x-admin.field :name="'buttonLabels.'.$key" :label="$button['field']" wire:key="button-{{ $key }}">
+                            <input id="buttonLabels.{{ $key }}" wire:model="buttonLabels.{{ $key }}" class="admin-input"
+                                type="text" maxlength="40" placeholder="{{ $button['default'] }}">
+                        </x-admin.field>
+                    @endforeach
+                </fieldset>
+            @endif
             <button class="admin-button admin-button-primary justify-self-start">Simpan perubahan</button>
         </form>
     </x-admin.card>

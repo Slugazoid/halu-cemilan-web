@@ -5,12 +5,12 @@
         @if ($store->is_published)
             <h1 class="max-w-2xl text-4xl font-semibold tracking-tight sm:text-6xl">{{ $store->name }}</h1>
             @if ($store->tagline) <p class="max-w-xl text-lg text-muted-foreground">{{ $store->tagline }}</p> @endif
-            <a href="{{ route('store.catalog') }}" class="admin-button admin-button-primary justify-self-start">Lihat menu</a>
+            <a href="{{ route('store.catalog') }}" class="admin-button admin-button-primary justify-self-start">{{ $store->buttonLabel('view_menu') }}</a>
         @else
             <h1 class="text-4xl font-semibold tracking-tight">Segera hadir</h1>
             @if ($store->tagline) <p class="text-lg text-muted-foreground">{{ $store->tagline }}</p> @endif
             @if ($store->whatsapp_number)
-                <a href="https://wa.me/{{ $store->whatsapp_number }}" class="admin-button admin-button-primary justify-self-start">Hubungi lewat WhatsApp</a>
+                <a href="https://wa.me/{{ $store->whatsapp_number }}" class="admin-button admin-button-primary justify-self-start">{{ $store->buttonLabel('contact_whatsapp') }}</a>
             @endif
         @endif
     </div>
