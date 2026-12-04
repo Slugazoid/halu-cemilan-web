@@ -17,6 +17,8 @@ class StoreSettings extends Component
 
     public array $fields = [];
 
+    public array $buttonLabels = [];
+
     public function boot(): void
     {
         Gate::forUser(auth('admin')->user())->authorize('admin-owner');
@@ -26,22 +28,60 @@ class StoreSettings extends Component
     public function mount(string $section): void
     {
         $this->section = $section;
-        $this->fields = StoreSetting::query()->findOrFail(StoreSetting::SINGLETON_ID)->only(array_keys($this->fieldRules()));
+        $store = StoreSetting::query()->findOrFail(StoreSetting::SINGLETON_ID);
+        $this->fields = $store->only(array_keys($this->fieldRules()));
+
+        foreach (array_keys(config('store.button_labels')) as $key) {
+            $this->buttonLabels[$key] = $store->custom_labels[$key] ?? '';
+        }
     }
 
     public function save(): void
     {
-        if ($this->section === 'pengaturan' && is_string($this->fields['whatsapp_number'] ?? null)) {
-            $this->fields['whatsapp_number'] = Admin::normalizePhone($this->fields['whatsapp_number']);
+        $isOrderSettings = $this->section === 'pengaturan';
+
+        if ($isOrderSettings) {
+            $this->normalizeOrderSettings();
         }
 
-        $rules = collect($this->fieldRules())->mapWithKeys(fn (array $rules, string $field): array => ['fields.'.$field => $rules]);
-        $data = $this->validate($rules->all())['fields'];
+        $rules = collect($this->fieldRules())->mapWithKeys(fn (array $rules, string $field): array => ['fields.'.$field => $rules])->all();
+        $attributes = [];
+
+        if ($isOrderSettings) {
+            foreach (config('store.button_labels') as $key => $label) {
+                $rules['buttonLabels.'.$key] = ['nullable', 'string', 'max:40'];
+                $attributes['buttonLabels.'.$key] = mb_strtolower($label['field']);
+            }
+        }
+
+        $validated = $this->validate($rules, [
+            'fields.whatsapp_number.regex' => 'Nomor WhatsApp harus diawali 628, contoh 6281234567890.',
+            'fields.order_code_prefix.regex' => 'Awalan kode pesanan harus 2–3 huruf, contoh HC.',
+        ], $attributes);
+        $data = $validated['fields'];
+
+        if ($isOrderSettings) {
+            $data['custom_labels'] = array_filter(array_map(
+                fn (?string $label): string => trim((string) $label),
+                $validated['buttonLabels'] ?? [],
+            ), filled(...)) ?: null;
+        }
 
         StoreSetting::query()->findOrFail(StoreSetting::SINGLETON_ID)->update($data);
 
         $this->redirectRoute('admin.'.$this->section);
         session()->flash('status', 'Perubahan disimpan.');
+    }
+
+    /** Nomor WA dijadikan 628… (BR-29); awalan kode dikapitalkan, kosong = HC (BR-22). */
+    private function normalizeOrderSettings(): void
+    {
+        if (is_string($this->fields['whatsapp_number'] ?? null)) {
+            $this->fields['whatsapp_number'] = Admin::normalizePhone($this->fields['whatsapp_number']);
+        }
+
+        $prefix = strtoupper(trim((string) ($this->fields['order_code_prefix'] ?? '')));
+        $this->fields['order_code_prefix'] = $prefix === '' ? 'HC' : $prefix;
     }
 
     private function fieldRules(): array

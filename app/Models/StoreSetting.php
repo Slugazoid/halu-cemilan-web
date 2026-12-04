@@ -37,6 +37,14 @@ class StoreSetting extends Model
         return PublicCache::remember('store-settings', fn () => static::query()->first());
     }
 
+    /** Teks tombol isian admin, atau nilai bawaan dari config/store.php. */
+    public function buttonLabel(string $key): string
+    {
+        $custom = $this->custom_labels[$key] ?? null;
+
+        return filled($custom) ? $custom : config("store.button_labels.{$key}.default");
+    }
+
     /** Daftar font yang boleh dipilih admin → nama keluarga CSS + fallback. */
     public static function fontStack(string $font): string
     {
