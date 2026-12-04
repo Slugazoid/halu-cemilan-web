@@ -8,6 +8,8 @@ use App\Livewire\Admin\MenuForm;
 use App\Livewire\Admin\MenuList;
 use App\Livewire\Admin\Setup;
 use App\Livewire\Admin\StaffAccounts;
+use App\Livewire\Admin\StoreContent;
+use App\Livewire\Admin\StoreProfile;
 use App\Livewire\Admin\StoreSettings;
 use App\Models\Admin;
 use App\Models\Category;
@@ -145,7 +147,10 @@ class AdminAccessTest extends TestCase
         Livewire::test(Setup::class)->assertForbidden();
         Livewire::test(StaffAccounts::class)->assertForbidden();
 
-        foreach (['profil', 'tampilan', 'pengaturan'] as $section) {
+        Livewire::test(StoreProfile::class)->assertForbidden();
+        Livewire::test(StoreContent::class)->assertForbidden();
+
+        foreach (['tampilan', 'pengaturan'] as $section) {
             Livewire::test(StoreSettings::class, ['section' => $section])->assertForbidden();
         }
     }
@@ -156,7 +161,9 @@ class AdminAccessTest extends TestCase
 
         Livewire::test(Setup::class)->assertOk();
         Livewire::test(StaffAccounts::class)->assertOk();
-        Livewire::test(StoreSettings::class, ['section' => 'profil'])->assertOk();
+        Livewire::test(StoreProfile::class)->assertOk();
+        Livewire::test(StoreContent::class)->assertOk();
+        Livewire::test(StoreSettings::class, ['section' => 'pengaturan'])->assertOk();
     }
 
     public function test_inactive_admin_is_sent_back_to_login_and_loses_owner_rights(): void

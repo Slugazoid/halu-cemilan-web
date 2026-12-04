@@ -28,7 +28,7 @@ class SeederTest extends TestCase
         $this->assertSame(0, $store->order_sequence);
         $this->assertMatchesRegularExpression('/^628\d{8,13}$/', $store->whatsapp_number);
         $this->assertTrue($store->is_published);
-        $this->assertStringContainsString('Senin–Sabtu', $store->opening_hours);
+        $this->assertSame('Libur', $store->openingHoursByDay()['Minggu']);
         $this->assertSame(1, StoreSetting::count(), 'store_settings harus tepat satu baris');
     }
 

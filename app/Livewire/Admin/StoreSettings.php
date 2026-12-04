@@ -87,14 +87,6 @@ class StoreSettings extends Component
     private function fieldRules(): array
     {
         return match ($this->section) {
-            'profil' => [
-                'name' => ['required', 'string', 'max:100'],
-                'tagline' => ['nullable', 'string', 'max:150'],
-                'description' => ['nullable', 'string', 'max:8000'],
-                'address' => ['nullable', 'string', 'max:1000'],
-                'city' => ['nullable', 'string', 'max:100'],
-                'maps_url' => ['nullable', 'url:https', 'max:255'],
-            ],
             'tampilan' => [
                 'primary_color' => ['required', 'regex:/^#[a-f0-9]{6}$/i'],
                 'accent_color' => ['required', 'regex:/^#[a-f0-9]{6}$/i'],
@@ -102,8 +94,6 @@ class StoreSettings extends Component
             ],
             'pengaturan' => [
                 'whatsapp_number' => ['required', 'regex:/^628\d{7,12}$/'],
-                'opening_hours' => ['nullable', 'string', 'max:1000'],
-                'shipping_info' => ['nullable', 'string', 'max:1500'],
                 'order_code_prefix' => ['required', 'regex:/^[A-Z]{2,3}$/'],
                 'message_greeting' => ['nullable', 'string', 'max:200'],
                 'message_closing' => ['nullable', 'string', 'max:200'],

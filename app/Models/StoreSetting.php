@@ -5,7 +5,9 @@ namespace App\Models;
 use App\Concerns\ClearsPublicCache;
 use App\Support\Color;
 use App\Support\PublicCache;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 /** Pengaturan toko. Selalu tepat satu baris; ambil lewat StoreSetting::current(). */
 class StoreSetting extends Model
@@ -23,12 +25,77 @@ class StoreSetting extends Model
             'custom_labels' => 'array',
             'opening_hours' => 'array',
             'social_links' => 'array',
+            'highlights' => 'array',
             'meta_templates' => 'array',
             'latitude' => 'float',
             'longitude' => 'float',
             'order_sequence' => 'integer',
             'is_published' => 'boolean',
         ];
+    }
+
+    /** Kunci hari untuk kolom opening_hours → label tampil. */
+    public const array DAYS = [
+        'senin' => 'Senin', 'selasa' => 'Selasa', 'rabu' => 'Rabu', 'kamis' => 'Kamis',
+        'jumat' => 'Jumat', 'sabtu' => 'Sabtu', 'minggu' => 'Minggu',
+    ];
+
+    /** Kunci kolom social_links → label tampil (FR-04). */
+    public const array SOCIALS = [
+        'instagram' => 'Instagram', 'tiktok' => 'TikTok', 'shopee' => 'Shopee', 'tokopedia' => 'Tokopedia',
+    ];
+
+    /**
+     * Jam buka per hari, hanya hari yang terisi: ['Senin' => '08.00–17.00', ...].
+     * Data lama berbentuk satu teks dikembalikan sebagai ['Jam buka' => teks].
+     *
+     * @return array<string, string>
+     */
+    public function openingHoursByDay(): array
+    {
+        $hours = $this->opening_hours;
+
+        if (! is_array($hours)) {
+            return filled($hours) ? ['Jam buka' => $hours] : [];
+        }
+
+        $result = [];
+
+        foreach (self::DAYS as $key => $label) {
+            if (filled($hours[$key] ?? null)) {
+                $result[$label] = $hours[$key];
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Tautan sosial media/marketplace yang terisi: ['Instagram' => 'https://...'].
+     *
+     * @return array<string, string>
+     */
+    public function socialLinks(): array
+    {
+        $result = [];
+
+        foreach (self::SOCIALS as $key => $label) {
+            if (filled($this->social_links[$key] ?? null)) {
+                $result[$label] = $this->social_links[$key];
+            }
+        }
+
+        return $result;
+    }
+
+    protected function coverUrl(): Attribute
+    {
+        return Attribute::get(fn (): ?string => $this->cover_path ? Storage::disk('public')->url($this->cover_path) : null);
+    }
+
+    protected function aboutPhotoUrl(): Attribute
+    {
+        return Attribute::get(fn (): ?string => $this->about_photo_path ? Storage::disk('public')->url($this->about_photo_path) : null);
     }
 
     /** Baris pengaturan toko (di-cache; dibersihkan otomatis saat disimpan). Null bila belum di-seed. */
