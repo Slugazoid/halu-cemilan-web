@@ -6,7 +6,7 @@ return [
         'pesanan' => ['label' => 'Pesanan', 'group' => 'Operasional', 'icon' => 'bag', 'owner' => false, 'view' => 'admin.orders.index'],
         'menu' => ['label' => 'Menu', 'group' => 'Operasional', 'icon' => 'menu', 'owner' => false, 'view' => 'admin.menu.index'],
         'pelanggan' => ['label' => 'Pelanggan', 'group' => 'Operasional', 'icon' => 'users', 'owner' => false, 'view' => 'admin.pending'],
-        'banner' => ['label' => 'Banner', 'group' => 'Operasional', 'icon' => 'image', 'owner' => false, 'view' => 'admin.pending'],
+        'banner' => ['label' => 'Banner', 'group' => 'Operasional', 'icon' => 'image', 'owner' => false, 'view' => 'admin.banners.index'],
         'statistik' => ['label' => 'Statistik', 'group' => 'Operasional', 'icon' => 'chart', 'owner' => false, 'view' => 'admin.pending'],
         'promo' => ['label' => 'Diskon & kode promo', 'group' => 'Operasional', 'icon' => 'tag', 'owner' => true, 'view' => 'admin.discounts.index'],
         'profil' => ['label' => 'Profil toko', 'group' => 'Toko', 'icon' => 'store', 'owner' => true, 'view' => 'admin.profile'],

@@ -25,6 +25,12 @@ final class ImageService
         return ['image', 'mimes:jpg,jpeg,png,webp', 'max:'.self::MAX_KB];
     }
 
+    /** Banner promo: rasio 2:1, maksimal 2 MB (FR-96). */
+    public static function bannerRules(): array
+    {
+        return ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:ratio=2/1'];
+    }
+
     /**
      * Simpan upload sementara, lalu antrekan konversi WebP. Kolom `$column` pada
      * `$model` terisi setelah job selesai (butuh `php artisan queue:work`).
