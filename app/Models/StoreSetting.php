@@ -88,6 +88,26 @@ class StoreSetting extends Model
         return $result;
     }
 
+    protected function logoUrl(): Attribute
+    {
+        return Attribute::get(fn (): ?string => $this->logo_path ? Storage::disk('public')->url($this->logo_path) : null);
+    }
+
+    protected function faviconUrl(): Attribute
+    {
+        return Attribute::get(fn (): ?string => $this->favicon_path ? Storage::disk('public')->url($this->favicon_path) : null);
+    }
+
+    /** Gambar pratinjau tautan WA/IG (FR-72): gambar khusus, lalu foto sampul, lalu logo. */
+    protected function ogImageUrl(): Attribute
+    {
+        return Attribute::get(function (): ?string {
+            $path = $this->og_image_path ?: ($this->cover_path ?: $this->logo_path);
+
+            return $path ? Storage::disk('public')->url($path) : null;
+        });
+    }
+
     protected function coverUrl(): Attribute
     {
         return Attribute::get(fn (): ?string => $this->cover_path ? Storage::disk('public')->url($this->cover_path) : null);
