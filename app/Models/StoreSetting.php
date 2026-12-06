@@ -140,6 +140,12 @@ class StoreSetting extends Model
         return "'{$font}', {$fallback}";
     }
 
+    /** Font judul tetap dari design system (config/theme.php), bukan pilihan admin. */
+    public static function headingFontStack(): string
+    {
+        return "'".config('theme.heading_font')."', ".config('theme.heading_fallback_stack');
+    }
+
     /** CSS variables tema yang disuntikkan ke <head> layout. */
     public function themeCss(): string
     {
@@ -154,8 +160,15 @@ class StoreSetting extends Model
             "--store-accent: {$accent};",
             '--store-on-accent: '.Color::textOn($accent).';',
             '--store-font: '.static::fontStack($font).';',
+            '--store-heading-font: '.static::headingFontStack().';',
             '}',
         ]);
+    }
+
+    /** URL Google Fonts untuk font judul. */
+    public function headingFontUrl(): ?string
+    {
+        return config('theme.heading_font_url');
     }
 
     /** URL Google Fonts untuk font terpilih (null bila font sistem). */

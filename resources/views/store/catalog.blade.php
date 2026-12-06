@@ -14,7 +14,7 @@
         @endif
 
         <div class="grid gap-2">
-            <h1 class="text-3xl font-semibold tracking-tight">{{ $category?->name ?? 'Menu' }}</h1>
+            <h1 class="text-3xl font-bold tracking-tight text-brand sm:text-4xl">{{ $category?->name ?? 'Menu' }}</h1>
             @if ($category?->description)
                 <p class="max-w-prose text-sm text-muted-foreground">{{ $category->description }}</p>
             @endif

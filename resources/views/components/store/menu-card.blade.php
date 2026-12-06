@@ -13,8 +13,8 @@
     data-menu-card
     data-menu-name="{{ mb_strtolower($item->name) }}"
     @class([
-        'flex flex-row overflow-hidden rounded-xl border border-border transition-colors sm:flex-col',
-        'bg-card text-card-foreground' => $item->is_available,
+        'flex flex-row overflow-hidden rounded-2xl border border-border transition-shadow sm:flex-col',
+        'bg-white text-card-foreground hover:shadow-md' => $item->is_available,
         'bg-zinc-100 text-muted-foreground' => ! $item->is_available,
     ])
 >
@@ -48,10 +48,10 @@
                         <span class="rounded-full border border-zinc-300 bg-zinc-200 px-2.5 py-0.5 text-xs font-medium text-zinc-700">Habis</span>
                     @endunless
                     @foreach ($labels as $label)
-                        <span class="rounded-full border border-border bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-foreground">{{ $label }}</span>
+                        <span class="rounded-full bg-accent/30 px-2.5 py-0.5 text-xs font-semibold text-foreground">{{ $label }}</span>
                     @endforeach
                     @if ($discountBadge)
-                        <span class="rounded-full border border-zinc-900 bg-zinc-900 px-2.5 py-0.5 text-xs font-medium text-white">{{ $discountBadge }}</span>
+                        <span class="rounded-full bg-brand px-2.5 py-0.5 text-xs font-semibold text-brand-fg">{{ $discountBadge }}</span>
                     @endif
                 </div>
             @endif
@@ -66,9 +66,9 @@
                 {{-- Slot harga coret & diskon: sambungkan setelah OP4 selesai (FR-82) --}}
                 @if ($discountedPrice !== null && $discountedPrice < $item->price)
                     <del class="text-xs text-muted-foreground">{{ \App\Support\Rupiah::format($item->price) }}</del>
-                    <span class="text-base font-semibold text-foreground">{{ \App\Support\Rupiah::format($discountedPrice) }}</span>
+                    <span class="text-base font-bold text-brand">{{ \App\Support\Rupiah::format($discountedPrice) }}</span>
                 @else
-                    <span @class(['text-base font-semibold', 'text-foreground' => $item->is_available])>{{ \App\Support\Rupiah::format($item->price) }}</span>
+                    <span @class(['text-base font-bold', 'text-brand' => $item->is_available])>{{ \App\Support\Rupiah::format($item->price) }}</span>
                 @endif
                 <span class="text-xs text-muted-foreground">{{ $item->weight_grams }} g</span>
             </div>
@@ -84,7 +84,7 @@
                     data-menu-weight="{{ $item->weight_grams }}"
                     data-menu-photo="{{ $item->photo_url ?? '' }}"
                     data-has-required-options="{{ ($item->has_required_options ?? false) ? '1' : '0' }}"
-                    class="admin-button admin-button-primary min-h-11 min-w-11 shrink-0 px-3"
+                    class="store-btn store-btn-primary min-w-11 shrink-0 px-3 text-lg"
                     aria-label="Tambah {{ $item->name }} ke keranjang"
                     title="Tambah ke keranjang"
                 >+</button>
@@ -93,7 +93,7 @@
                     type="button"
                     disabled
                     aria-disabled="true"
-                    class="admin-button min-h-11 min-w-11 shrink-0 cursor-not-allowed border border-zinc-300 bg-zinc-200 px-3 text-zinc-500 hover:bg-zinc-200"
+                    class="store-btn min-w-11 shrink-0 cursor-not-allowed border border-zinc-300 bg-zinc-200 px-3 text-lg text-zinc-500 hover:bg-zinc-200"
                     aria-label="{{ $item->name }} sedang habis"
                     title="Menu sedang habis"
                 >+</button>
