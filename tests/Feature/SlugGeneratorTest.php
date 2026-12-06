@@ -44,7 +44,7 @@ class SlugGeneratorTest extends TestCase
     {
         $name = str_repeat('a', 80);
         $first = SlugGenerator::unique(Category::class, $name);
-        Category::create(['name' => $name, 'slug' => $first]);
+        Category::create(['name' => 'Kategori uji', 'slug' => $first]);
         $second = SlugGenerator::unique(Category::class, $name);
 
         $this->assertSame(60, strlen($first));
