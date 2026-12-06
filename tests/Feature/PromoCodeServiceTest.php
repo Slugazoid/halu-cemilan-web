@@ -3,11 +3,11 @@
 namespace Tests\Feature;
 
 use App\Enums\OrderStatus;
-use App\Models\Customer;
 use App\Models\Order;
 use App\Models\PromoCode;
 use App\Services\PromoCodeService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class PromoCodeServiceTest extends TestCase
@@ -71,20 +71,90 @@ class PromoCodeServiceTest extends TestCase
         $this->assertNull($third->refresh()->promo_code_id);
     }
 
-    public function test_new_customer_rule_requires_account_feature_and_uses_account_history(): void
+    public static function phoneFormats(): array
+    {
+        return ['local' => ['081234567890'], 'international' => ['6281234567890'], 'with country prefix' => ['+62 812-3456-7890']];
+    }
+
+    #[DataProvider('phoneFormats')]
+    public function test_new_customer_promo_accepts_unused_whatsapp_without_account(string $phone): void
     {
         $this->freezeTime();
-        $this->promo(['new_customers_only' => true]);
+        config(['features.customer_accounts' => false]);
+        $promo = $this->promo(['new_customers_only' => true]);
         $service = app(PromoCodeService::class);
-        $customer = Customer::factory()->create();
-        $this->assertFalse($service->validate('HEMAT10', 10000, '6281234567890', customer: $customer)['valid']);
-        config(['features.customer_accounts' => true]);
-        $this->assertFalse($service->validate('HEMAT10', 10000, '6281234567890')['valid']);
-        $this->assertTrue($service->validate('HEMAT10', 10000, '6281234567890', customer: $customer)['valid']);
-        $order = Order::factory()->create(['customer_id' => $customer->id, 'customer_phone' => '6281234567890', 'subtotal' => 10000]);
+
+        $result = $service->validate('HEMAT10', 10000, $phone);
+
+        $this->assertSame(['valid' => true, 'promo_code_id' => $promo->id, 'discount' => 1000, 'reason' => null], $result);
+        $this->assertSame(0, $promo->refresh()->used_count);
+        $this->assertDatabaseCount('customers', 0);
+        $this->assertDatabaseCount('orders', 0);
+    }
+
+    #[DataProvider('phoneFormats')]
+    public function test_new_customer_promo_rejects_whatsapp_with_prior_order_without_any_promo(string $phone): void
+    {
+        $this->freezeTime();
+        $promo = $this->promo(['new_customers_only' => true]);
+        Order::factory()->create(['customer_phone' => '6281234567890', 'promo_code_id' => null]);
+
+        $result = app(PromoCodeService::class)->validate('HEMAT10', 10000, $phone);
+
+        $this->assertSame(['valid' => false, 'promo_code_id' => null, 'discount' => 0,
+            'reason' => 'Kode promo hanya untuk nomor WhatsApp yang belum pernah memesan.'], $result);
+        $this->assertSame(0, $promo->refresh()->used_count);
+    }
+
+    public function test_cancelled_order_still_disqualifies_whatsapp_from_new_customer_promo(): void
+    {
+        $this->freezeTime();
+        $promo = $this->promo(['new_customers_only' => true]);
+        Order::factory()->create(['customer_phone' => '6281234567890', 'status' => OrderStatus::Cancelled]);
+
+        $result = app(PromoCodeService::class)->validate('HEMAT10', 10000, '081234567890');
+
+        $this->assertFalse($result['valid']);
+        $this->assertSame('Kode promo hanya untuk nomor WhatsApp yang belum pernah memesan.', $result['reason']);
+        $this->assertSame(0, $promo->refresh()->used_count);
+    }
+
+    public function test_new_customer_promo_applies_to_first_guest_order_and_rejects_later_order(): void
+    {
+        $this->freezeTime();
+        config(['features.customer_accounts' => false]);
+        $promo = $this->promo(['new_customers_only' => true]);
+        $order = Order::factory()->create(['customer_phone' => '6281234567890', 'subtotal' => 10000, 'total_estimate' => 10000]);
+        $service = app(PromoCodeService::class);
+
         $this->assertTrue($service->applyToOrder('HEMAT10', $order)['valid']);
-        $this->assertFalse($service->validate('HEMAT10', 10000, '6281234567899', customer: $customer)['valid']);
-        $freshAccount = Customer::factory()->create();
-        $this->assertTrue($service->validate('HEMAT10', 10000, '6281234567899', customer: $freshAccount)['valid']);
+
+        $this->assertDatabaseHas('orders', ['id' => $order->id, 'customer_id' => null, 'promo_code_id' => $promo->id,
+            'promo_discount' => 1000, 'total_estimate' => 9000]);
+        $this->assertSame(1, $promo->refresh()->used_count);
+        $this->assertTrue($service->applyToOrder('HEMAT10', $order)['valid']);
+        $this->assertSame(1, $promo->refresh()->used_count);
+        $this->assertTrue($service->validate('HEMAT10', 10000, '6281234567899')['valid']);
+        $later = Order::factory()->create(['customer_phone' => '6281234567890', 'subtotal' => 10000, 'total_estimate' => 10000]);
+        $this->assertFalse($service->applyToOrder('HEMAT10', $later)['valid']);
+        $this->assertDatabaseHas('orders', ['id' => $later->id, 'promo_code_id' => null, 'promo_discount' => 0, 'total_estimate' => 10000]);
+        $this->assertSame(1, $promo->refresh()->used_count);
+    }
+
+    public function test_apply_rechecks_whatsapp_history_after_a_successful_preview(): void
+    {
+        $this->freezeTime();
+        $promo = $this->promo(['new_customers_only' => true]);
+        $service = app(PromoCodeService::class);
+        $this->assertTrue($service->validate('HEMAT10', 10000, '081234567890')['valid']);
+        Order::factory()->create(['customer_phone' => '6281234567890']);
+        $order = Order::factory()->create(['customer_phone' => '6281234567890', 'subtotal' => 10000, 'total_estimate' => 10000]);
+
+        $result = $service->applyToOrder('HEMAT10', $order);
+
+        $this->assertFalse($result['valid']);
+        $this->assertSame('Kode promo hanya untuk nomor WhatsApp yang belum pernah memesan.', $result['reason']);
+        $this->assertSame(0, $promo->refresh()->used_count);
+        $this->assertDatabaseHas('orders', ['id' => $order->id, 'promo_code_id' => null, 'promo_discount' => 0, 'total_estimate' => 10000]);
     }
 }

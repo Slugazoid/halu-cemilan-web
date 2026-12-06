@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Enums\DiscountStatus;
 use App\Enums\DiscountType;
-use App\Models\Customer;
 use App\Models\Order;
 use App\Models\PromoCode;
 use App\Support\PhoneNumber;
@@ -15,9 +14,9 @@ use Illuminate\Support\Facades\DB;
 class PromoCodeService
 {
     /** Read-only preview. Subtotal must already include menu discounts. */
-    public function validate(string $code, int $subtotal, string $phone, ?CarbonInterface $at = null, ?Customer $customer = null): array
+    public function validate(string $code, int $subtotal, string $phone, ?CarbonInterface $at = null): array
     {
-        return $this->evaluate(PromoCode::query()->where('code', strtoupper(trim($code)))->first(), $subtotal, $phone, $at ?? now(), customer: $customer);
+        return $this->evaluate(PromoCode::query()->where('code', strtoupper(trim($code)))->first(), $subtotal, $phone, $at ?? now());
     }
 
     /** Call inside checkout's order-creation transaction; failure must roll back that order. */
@@ -31,7 +30,7 @@ class PromoCodeService
                     ? ['valid' => true, 'promo_code_id' => $promo->id, 'discount' => $saved->promo_discount, 'reason' => null]
                     : $this->rejected('Pesanan sudah memakai kode promo lain.');
             }
-            $result = $this->evaluate($promo, $saved->subtotal, $saved->customer_phone, now(), $saved->id, $saved->customer);
+            $result = $this->evaluate($promo, $saved->subtotal, $saved->customer_phone, now(), $saved->id);
             if (! $result['valid']) {
                 return $result;
             }
@@ -43,7 +42,7 @@ class PromoCodeService
         });
     }
 
-    private function evaluate(?PromoCode $promo, int $subtotal, string $phone, CarbonInterface $at, ?int $excludeOrderId = null, ?Customer $customer = null): array
+    private function evaluate(?PromoCode $promo, int $subtotal, string $phone, CarbonInterface $at, ?int $excludeOrderId = null): array
     {
         if ($promo === null) {
             return $this->rejected('Kode promo tidak ditemukan.');
@@ -70,17 +69,8 @@ class PromoCodeService
         }
         $history = Order::query()->where('customer_phone', $phone)
             ->when($excludeOrderId !== null, fn ($query) => $query->where('id', '!=', $excludeOrderId));
-        if ($promo->new_customers_only) {
-            if (! config('features.customer_accounts')) {
-                return $this->rejected('Promo pelanggan baru belum tersedia karena fitur akun pelanggan belum aktif.');
-            }
-            if ($customer === null || ! Customer::query()->whereKey($customer->id)->where('is_active', true)->exists()) {
-                return $this->rejected('Masuk dengan akun pelanggan untuk memakai kode ini.');
-            }
-            $accountOrders = $customer->orders()->when($excludeOrderId !== null, fn ($query) => $query->where('id', '!=', $excludeOrderId));
-            if ($accountOrders->exists()) {
-                return $this->rejected('Kode promo hanya untuk akun yang belum pernah memesan.');
-            }
+        if ($promo->new_customers_only && (clone $history)->exists()) {
+            return $this->rejected('Kode promo hanya untuk nomor WhatsApp yang belum pernah memesan.');
         }
         if ((clone $history)->where('promo_code_id', $promo->id)->count() >= $promo->per_customer_limit) {
             return $this->rejected('Batas pemakaian kode promo untuk nomor WhatsApp ini sudah tercapai.');
