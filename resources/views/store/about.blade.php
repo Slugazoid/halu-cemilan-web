@@ -2,7 +2,7 @@
 
 @section('content')
     <article class="grid max-w-prose gap-5">
-        <h1 class="text-3xl font-semibold tracking-tight">Tentang {{ $store->name }}</h1>
+        <h1 class="text-3xl font-bold tracking-tight text-brand sm:text-4xl">Tentang {{ $store->name }}</h1>
         @if ($store->description) <p class="whitespace-pre-line">{{ $store->description }}</p> @endif
         @if ($store->address || $store->maps_url)
             <section class="grid gap-1">
