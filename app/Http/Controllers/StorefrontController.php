@@ -27,7 +27,7 @@ class StorefrontController extends Controller
                 ->visible()
                 ->where('is_featured', true)
                 ->with(['category.discounts', 'discounts'])
-                ->withExists(['optionGroups as has_required_options' => fn (Builder $query) => $query->where('is_required', true)])
+                ->withExists('optionGroups as has_options')
                 ->orderBy('sort_order')
                 ->limit(8)
                 ->get(),
@@ -62,7 +62,7 @@ class StorefrontController extends Controller
             ->when($category, fn (Builder $query) => $query->whereBelongsTo($category))
             ->when($search !== '', fn (Builder $query) => $query->whereLike('menu_items.name', '%'.$search.'%'))
             ->with(['category.discounts', 'discounts'])
-            ->withExists(['optionGroups as has_required_options' => fn (Builder $query) => $query->where('is_required', true)])
+            ->withExists('optionGroups as has_options')
             ->orderBy('categories.sort_order')->orderBy('categories.name')->orderBy('categories.id')
             ->orderBy('menu_items.sort_order')->orderBy('menu_items.name')->orderBy('menu_items.id')
             ->get();

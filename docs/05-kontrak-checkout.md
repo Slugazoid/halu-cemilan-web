@@ -6,3 +6,22 @@ Tambahan kolom pada tabel `orders`:
 - `status_changed_at`: waktu perubahan status terakhir; `null` sebelum ada perubahan.
 
 `order_items` memakai kolom yang sudah tersedia, tanpa tambahan kolom
+## Alur pesan tanpa akun (final)
+
+Keranjang ada di browser (`localStorage` kunci `halu_cart`, versi 1, kedaluwarsa 7 hari, jumlah per item maksimal 99).
+Harga di browser hanya tampilan; server selalu menghitung ulang harga, berat, ketersediaan, dan promo.
+
+| Method & path | Fungsi |
+|---|---|
+| `GET /api/menu/{id}` | Varian & harga terkini satu menu (404 jika disembunyikan/habis) |
+| `POST /checkout/tinjau` | Hitung ulang keranjang + promo tanpa menyimpan |
+| `POST /checkout` | Buat pesanan `HC-0001`, `HC-0002`, … (dibuat server saat submit) |
+| `GET /terkirim/{kode}` | Halaman "Pesanan siap" (URL bertanda tangan, tidak bisa ditebak) |
+
+`POST /checkout` menerima `items[]` (`menu_id`, `quantity`, `notes`, `expected_price`, `options[]`), `customer_name`,
+`customer_phone`, `address` (`province_code`…`village_code`, `manual_village_name`, `postal_code`, `street_address`, `landmark`),
+`notes`, `promo_code`, `idempotency_key` (UUID), `source`, `accept_changes`.
+
+Respons: `201` pesanan baru, `200` kunci idempotensi sama (pesanan yang sama), keduanya berisi `order_code`, `whatsapp_url`, `sent_url`.
+`409` dengan `error_code: changes_require_approval` bila menu/harga/promo berubah; berisi `changes` dan `review`. Pembeli menyetujui
+lalu kirim ulang dengan `accept_changes: true`. `422` bila validasi gagal atau semua menu sudah tidak tersedia.

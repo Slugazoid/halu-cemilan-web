@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminOrderController;
 use App\Http\Controllers\AdminPasswordController;
 use App\Http\Controllers\AdminSessionController;
+use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\RegionLookupController;
 use App\Http\Controllers\StorefrontController;
 use App\Http\Middleware\EnsureAdminAccess;
@@ -21,6 +22,12 @@ Route::get('/menu/{slug}', [StorefrontController::class, 'item'])->name('store.i
 Route::get('/kebijakan-privasi', [StorefrontController::class, 'legal'])->name('store.privacy');
 Route::get('/syarat-ketentuan', [StorefrontController::class, 'legal'])->name('store.terms');
 Route::get('/sitemap.xml', [StorefrontController::class, 'sitemap'])->name('store.sitemap');
+
+Route::get('/checkout', [CheckoutController::class, 'show'])->name('store.checkout');
+Route::post('/checkout/tinjau', [CheckoutController::class, 'review'])->middleware('throttle:60,1')->name('store.checkout.review');
+Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:20,1')->name('store.checkout.store');
+Route::get('/terkirim/{order:code}', [CheckoutController::class, 'sent'])->middleware('signed')->name('store.sent');
+Route::get('/api/menu/{menuItem}', [CheckoutController::class, 'menuOptions'])->whereNumber('menuItem')->middleware('throttle:120,1')->name('store.menu.options');
 
 Route::prefix('api/wilayah')->name('regions.')->middleware('throttle:60,1')->group(function (): void {
     Route::get('/provinsi', [RegionLookupController::class, 'provinces'])->name('provinces');

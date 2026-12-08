@@ -7,6 +7,10 @@
     <title>{{ $seo['title'] }}</title>
     <meta name="description" content="{{ $seo['description'] }}">
     <link rel="canonical" href="{{ url()->current() }}">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    @if ($noindex ?? false)
+        <meta name="robots" content="noindex, nofollow">
+    @endif
     @if ($store->is_published)
         <meta property="og:site_name" content="{{ $store->name }}">
         <meta property="og:title" content="{{ $seo['title'] }}">
@@ -32,7 +36,7 @@
     @endif
     <link rel="stylesheet" href="{{ $store->headingFontUrl() }}">
     <style>{!! $store->themeCss() !!}</style>
-    @vite('resources/css/app.css')
+    @vite(['resources/css/app.css', 'resources/js/store.js'])
 </head>
 <body @class([
     'store-theme flex min-h-svh flex-col font-sans text-foreground antialiased',
@@ -59,6 +63,10 @@
                 </nav>
 
                 <div class="flex items-center gap-2">
+                    <button type="button" data-cart-open class="relative inline-flex size-11 cursor-pointer items-center justify-center rounded-full border border-border bg-white hover:bg-cream focus-visible:outline-2 focus-visible:outline-offset-2" aria-label="Buka keranjang">
+                        <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l-1 12H7L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+                        <span data-cart-count hidden class="absolute -top-1 -right-1 grid min-w-5 place-items-center rounded-full bg-brand px-1 text-xs font-bold text-brand-fg">0</span>
+                    </button>
                     @if ($store->whatsapp_number)
                         <a href="https://wa.me/{{ $store->whatsapp_number }}" class="store-btn store-btn-primary hidden sm:inline-flex">{{ $store->buttonLabel('contact_whatsapp') }}</a>
                     @endif
@@ -84,6 +92,10 @@
             @yield('content')
         </div>
     </main>
+
+    @if ($store->is_published)
+        <x-store.cart-ui :$store />
+    @endif
 
     @if ($store->is_published && $store->whatsapp_number)
         <a href="https://wa.me/{{ $store->whatsapp_number }}" aria-label="{{ $store->buttonLabel('contact_whatsapp') }}" class="fixed right-4 bottom-4 z-20 inline-flex min-h-12 items-center gap-2 rounded-full bg-[#1f7a4d] px-5 text-sm font-bold text-white shadow-lg hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2">Chat WA</a>

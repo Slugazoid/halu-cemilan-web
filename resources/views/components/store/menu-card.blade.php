@@ -17,6 +17,7 @@
     $labels = array_values(array_intersect(\App\Models\MenuItem::LABELS, $item->labels ?? []));
     $hasDiscount = $discountedPrice !== null && $discountedPrice < $item->price;
     $finalPrice = $hasDiscount ? $discountedPrice : $item->price;
+    $hasOptions = (bool) ($item->has_options ?? $item->optionGroups()->exists());
 @endphp
 
 <li
@@ -99,7 +100,7 @@
                     data-menu-price="{{ $finalPrice }}"
                     data-menu-weight="{{ $item->weight_grams }}"
                     data-menu-photo="{{ $item->photo_url ?? '' }}"
-                    data-has-required-options="{{ ($item->has_required_options ?? false) ? '1' : '0' }}"
+                    data-has-options="{{ $hasOptions ? '1' : '0' }}"
                     class="store-btn store-btn-primary size-11 shrink-0 p-0 text-lg"
                     aria-label="Tambah {{ $item->name }} ke keranjang"
                     title="Tambah ke keranjang"
