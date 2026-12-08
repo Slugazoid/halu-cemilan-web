@@ -257,7 +257,7 @@ function initCatalogSearch() {
 
             const resetButton = document.createElement('button');
             resetButton.type = 'button';
-            resetButton.className = 'admin-button admin-button-outline';
+            resetButton.className = 'store-btn store-btn-outline';
             resetButton.textContent = 'Hapus pencarian';
             resetButton.addEventListener('click', clearSearch);
 
