@@ -6,7 +6,12 @@
 
 @php
     $labels = array_values(array_intersect(\App\Models\MenuItem::LABELS, $item->labels ?? []));
+    if ($discountedPrice === null && $item->is_available) {
+        $calculated = app(\App\Services\MenuPricingService::class)->calculate($item)['unit_price'];
+        $discountedPrice = $calculated < $item->price ? $calculated : null;
+    }
     $finalPrice = $discountedPrice !== null && $discountedPrice < $item->price ? $discountedPrice : $item->price;
+    $hasOptions = (bool) ($item->has_options ?? $item->optionGroups()->exists());
 @endphp
 
 <li
@@ -63,7 +68,6 @@
 
         <div class="flex items-end justify-between gap-2 pt-1">
             <div class="grid gap-0.5">
-                {{-- Slot harga coret & diskon: sambungkan setelah OP4 selesai (FR-82) --}}
                 @if ($discountedPrice !== null && $discountedPrice < $item->price)
                     <del class="text-xs text-muted-foreground">{{ \App\Support\Rupiah::format($item->price) }}</del>
                     <span class="text-base font-bold text-brand">{{ \App\Support\Rupiah::format($discountedPrice) }}</span>
@@ -83,7 +87,7 @@
                     data-menu-price="{{ $finalPrice }}"
                     data-menu-weight="{{ $item->weight_grams }}"
                     data-menu-photo="{{ $item->photo_url ?? '' }}"
-                    data-has-required-options="{{ ($item->has_required_options ?? false) ? '1' : '0' }}"
+                    data-has-options="{{ $hasOptions ? '1' : '0' }}"
                     class="store-btn store-btn-primary min-w-11 shrink-0 px-3 text-lg"
                     aria-label="Tambah {{ $item->name }} ke keranjang"
                     title="Tambah ke keranjang"
