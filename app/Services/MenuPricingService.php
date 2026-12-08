@@ -6,6 +6,7 @@ use App\Enums\DiscountStatus;
 use App\Enums\DiscountType;
 use App\Models\Discount;
 use App\Models\MenuItem;
+use App\Support\Rupiah;
 use Carbon\CarbonInterface;
 use InvalidArgumentException;
 
@@ -49,6 +50,37 @@ class MenuPricingService
             'total_price' => $price + $optionsExtra,
             'discount_id' => $discountId,
             'savings' => $menu->price - $price,
+        ];
+    }
+
+    /**
+     * Ringkasan harga & badge diskon untuk kartu dan detail menu publik (FR-82).
+     *
+     * @return array{base_price: int, unit_price: int, discount_id: ?int, savings: int, badge: ?string}
+     */
+    public function cardPricing(MenuItem $menu, ?CarbonInterface $at = null): array
+    {
+        $pricing = $this->calculate($menu, 0, $at);
+        $badge = null;
+
+        if ($pricing['discount_id'] !== null && $pricing['unit_price'] < $menu->price) {
+            $discount = $menu->discounts
+                ->concat($menu->category?->discounts ?? [])
+                ->firstWhere('id', $pricing['discount_id']);
+
+            if ($discount !== null) {
+                $badge = $discount->type === DiscountType::Percent
+                    ? "-{$discount->value}%"
+                    : 'Hemat '.Rupiah::format($pricing['savings']);
+            }
+        }
+
+        return [
+            'base_price' => $pricing['base_price'],
+            'unit_price' => $pricing['unit_price'],
+            'discount_id' => $pricing['discount_id'],
+            'savings' => $pricing['savings'],
+            'badge' => $badge,
         ];
     }
 

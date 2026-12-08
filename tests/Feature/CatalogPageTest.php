@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
+use App\Models\Discount;
 use App\Models\StoreSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
@@ -37,7 +38,8 @@ class CatalogPageTest extends TestCase
         $response = $this->get(route('store.catalog'));
 
         $response->assertOk()
-            ->assertSee('sticky top-0', false)
+            ->assertSee('sticky top-16', false)
+            ->assertSee('Beranda')
             ->assertSeeInOrder([
                 '>Minuman</h2>',
                 'Es Teh Manis',
@@ -155,5 +157,115 @@ class CatalogPageTest extends TestCase
         $this->assertStringContainsString('Rp 18.000', $html);
         $this->assertStringContainsString('Rp 14.400', $html);
         $this->assertStringContainsString('-20%', $html);
+    }
+
+    public function test_catalog_and_home_display_active_menu_and_category_discounts(): void
+    {
+        $this->freezeTime();
+        $snacks = Category::query()->create(['name' => 'Camilan', 'slug' => 'camilan', 'sort_order' => 1]);
+        $drinks = Category::query()->create(['name' => 'Minuman', 'slug' => 'minuman', 'sort_order' => 2]);
+
+        $percentMenu = $snacks->menuItems()->create([
+            'name' => 'Usus Ayam Crispy',
+            'slug' => 'usus-ayam-crispy',
+            'price' => 18000,
+            'weight_grams' => 100,
+            'is_featured' => true,
+        ]);
+        $fixedMenu = $drinks->menuItems()->create([
+            'name' => 'Es Teh Jumbo',
+            'slug' => 'es-teh-jumbo',
+            'price' => 15000,
+            'weight_grams' => 250,
+        ]);
+
+        $smallDiscount = Discount::query()->create([
+            'name' => 'Promo Kecil',
+            'type' => 'percent',
+            'value' => 10,
+            'starts_at' => now()->subDay(),
+            'is_active' => true,
+        ]);
+        $bigPercentDiscount = Discount::query()->create([
+            'name' => 'Promo Besar',
+            'type' => 'percent',
+            'value' => 20,
+            'starts_at' => now()->subDay(),
+            'is_active' => true,
+        ]);
+        $categoryFixedDiscount = Discount::query()->create([
+            'name' => 'Diskon Minuman',
+            'type' => 'fixed',
+            'value' => 5000,
+            'starts_at' => now()->subDay(),
+            'is_active' => true,
+        ]);
+
+        $percentMenu->discounts()->attach([$smallDiscount->id, $bigPercentDiscount->id]);
+        $drinks->discounts()->attach($categoryFixedDiscount->id);
+
+        $this->get(route('store.catalog'))
+            ->assertOk()
+            ->assertSee('-20%')
+            ->assertDontSee('-10%')
+            ->assertSee('Rp 14.400')
+            ->assertSee('<del class="text-xs text-muted-foreground">Rp 18.000</del>', false)
+            ->assertSee('data-menu-price="14400"', false)
+            ->assertSee('Hemat Rp 5.000')
+            ->assertSee('Rp 10.000')
+            ->assertSee('<del class="text-xs text-muted-foreground">Rp 15.000</del>', false)
+            ->assertSee('data-menu-price="10000"', false);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('-20%')
+            ->assertSee('Rp 14.400')
+            ->assertSee('<del class="text-xs text-muted-foreground">Rp 18.000</del>', false);
+    }
+
+    public function test_inactive_scheduled_and_expired_discounts_do_not_appear_in_catalog(): void
+    {
+        $this->freezeTime();
+        $category = Category::query()->create(['name' => 'Camilan', 'slug' => 'camilan']);
+        $menu = $category->menuItems()->create([
+            'name' => 'Basreng Pedas',
+            'slug' => 'basreng-pedas',
+            'price' => 12000,
+            'weight_grams' => 100,
+        ]);
+
+        $inactive = Discount::query()->create([
+            'name' => 'Nonaktif',
+            'type' => 'percent',
+            'value' => 25,
+            'starts_at' => now()->subDay(),
+            'is_active' => false,
+        ]);
+        $scheduled = Discount::query()->create([
+            'name' => 'Besok',
+            'type' => 'percent',
+            'value' => 30,
+            'starts_at' => now()->addDay(),
+            'is_active' => true,
+        ]);
+        $expired = Discount::query()->create([
+            'name' => 'Berakhir',
+            'type' => 'fixed',
+            'value' => 4000,
+            'starts_at' => now()->subDays(3),
+            'ends_at' => now()->subMinute(),
+            'is_active' => true,
+        ]);
+
+        $menu->discounts()->attach([$inactive->id, $scheduled->id, $expired->id]);
+
+        $this->get(route('store.catalog'))
+            ->assertOk()
+            ->assertSee('Rp 12.000')
+            ->assertSee('data-menu-price="12000"', false)
+            ->assertDontSee('<del', false)
+            ->assertDontSee('-25%')
+            ->assertDontSee('-30%')
+            ->assertDontSee('Hemat Rp 4.000');
     }
 }
