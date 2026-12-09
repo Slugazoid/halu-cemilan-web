@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Category;
 use App\Models\Discount;
+use App\Models\Faq;
 use App\Models\MenuItem;
 use App\Models\PromoCode;
 use App\Models\StoreSetting;
@@ -25,10 +26,14 @@ class HaluCatalogSeeder extends Seeder
         $data = json_decode(file_get_contents(base_path('mock/halu-katalog.json')), true, flags: JSON_THROW_ON_ERROR);
         $names = array_column($data['menu'], 'name');
 
+        // Menu lama yang belum pernah dipesan dihapus; yang sudah punya pesanan
+        // disembunyikan supaya riwayat pesanan tetap utuh.
         MenuItem::query()->whereNotIn('name', $names)->get()
             ->each(function (MenuItem $menu): void {
                 if ($menu->orderItems()->doesntExist()) {
                     $menu->delete();
+                } else {
+                    $menu->update(['is_visible' => false]);
                 }
             });
 
@@ -123,6 +128,18 @@ class HaluCatalogSeeder extends Seeder
             'social_links' => $data['social_links'],
             'opening_hours' => array_fill_keys(array_keys(StoreSetting::DAYS), $data['opening_hours']),
         ]);
+
+        // FAQ Beranda sesuai desain; FAQ contoh lama dari ContentSeeder disembunyikan.
+        foreach ($data['faqs'] as $i => [$question, $answer]) {
+            Faq::query()->updateOrCreate(
+                ['question' => $question],
+                ['answer' => $answer, 'sort_order' => $i + 1, 'is_visible' => true],
+            );
+        }
+
+        Faq::query()->whereIn('question', array_column(MockData::get('faqs'), 0))
+            ->whereNotIn('question', array_column($data['faqs'], 0))
+            ->update(['is_visible' => false]);
 
         foreach ($data['promo_codes'] as $code) {
             PromoCode::query()->updateOrCreate(['code' => $code['code']], $code + [

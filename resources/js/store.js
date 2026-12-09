@@ -305,6 +305,14 @@ function initCheckout() {
     const alertBox = $('[data-checkout-alert]', root);
     const approvalBox = $('[data-checkout-approval]', root);
     const promoInput = form.elements.promo_code;
+    // Kode yang dipilih lewat tombol "Pakai" di halaman Promo.
+    try {
+        const savedCode = localStorage.getItem('halu_promo_code');
+        if (savedCode && !promoInput.value) promoInput.value = savedCode;
+        localStorage.removeItem('halu_promo_code');
+    } catch {
+        /* penyimpanan browser tidak tersedia: abaikan */
+    }
     const field = (name) => form.elements[name];
     let acceptChanges = false;
     let latestReview = null;

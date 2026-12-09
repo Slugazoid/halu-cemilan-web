@@ -43,21 +43,9 @@
         $topDiscount = \App\Models\Discount::query()->activeAt(now())->where('type', 'percent')->max('value');
         $hasPromo = \App\Models\Discount::query()->activeAt(now())->exists() || \App\Models\PromoCode::query()->where('is_active', true)->where('starts_at', '<=', now())->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))->exists();
         $waNumber = $store->whatsapp_number;
-        $waDisplay = $waNumber ? preg_replace('/^62(\d{3})(\d{4})(\d+)$/', '0$1-$2-$3', $waNumber) : null;
+        $waDisplay = $store->whatsappDisplay();
         $socials = collect($store->socialLinks())->sortBy(fn ($url, $label) => array_search($label, ['Shopee', 'Tokopedia', 'TikTok', 'Instagram']))->all();
-        $hoursText = [];
-        foreach ($store->openingHoursByDay() as $day => $time) {
-            if (in_array(mb_strtolower((string) $time), ['', 'libur', 'tutup'], true)) {
-                continue;
-            }
-            $last = array_key_last($hoursText);
-            if ($last !== null && $hoursText[$last]['time'] === $time) {
-                $hoursText[$last]['to'] = $day;
-            } else {
-                $hoursText[] = ['from' => $day, 'to' => $day, 'time' => $time];
-            }
-        }
-        $hoursText = collect($hoursText)->map(fn ($g) => ($g['from'] === $g['to'] ? $g['from'] : $g['from'].'–'.$g['to']).', '.$g['time'])->implode(' · ');
+        $hoursText = $store->openingHoursSummary();
     @endphp
     <a class="skip" href="#konten">Lewati ke konten</a>
 

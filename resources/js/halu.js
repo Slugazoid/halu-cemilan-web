@@ -232,3 +232,74 @@ if (root) {
 
     render();
 }
+
+/* ===== hero: geser gambar (aktif bila ada lebih dari satu gambar) ===== */
+const hero = $('[data-hero-slides]');
+
+if (hero) {
+    const slides = $$('[data-hero-slide]', hero);
+    const toggle = $('[data-hero-toggle]', hero);
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let index = 0;
+    let paused = reduceMotion;
+    const show = (next) => {
+        index = (next + slides.length) % slides.length;
+        slides.forEach((slide, i) => { slide.hidden = i !== index; });
+    };
+    $('[data-hero-prev]', hero).addEventListener('click', () => show(index - 1));
+    $('[data-hero-next]', hero).addEventListener('click', () => show(index + 1));
+    toggle.addEventListener('click', () => {
+        paused = !paused;
+        toggle.setAttribute('aria-pressed', String(paused));
+        toggle.setAttribute('aria-label', paused ? 'Lanjutkan geser otomatis' : 'Jeda geser otomatis');
+    });
+    toggle.setAttribute('aria-pressed', String(paused));
+    setInterval(() => { if (!paused && !document.hidden) show(index + 1); }, 5000);
+}
+
+/* ===== halaman Promo: hitung mundur dan tombol "Pakai" ===== */
+const countdown = $('[data-countdown]');
+
+if (countdown) {
+    const end = new Date(countdown.dataset.countdown).getTime();
+    const cells = Object.fromEntries($$('[data-cd]', countdown).map((el) => [el.dataset.cd, el]));
+    const pad = (n) => String(n).padStart(2, '0');
+    const tick = () => {
+        const left = Math.max(0, Math.floor((end - Date.now()) / 1000));
+        cells.d.textContent = pad(Math.floor(left / 86400));
+        cells.h.textContent = pad(Math.floor((left % 86400) / 3600));
+        cells.m.textContent = pad(Math.floor((left % 3600) / 60));
+        cells.s.textContent = pad(left % 60);
+
+        if (left === 0) {
+            $('[data-countdown-title]', countdown).textContent = 'Promo sudah berakhir';
+            clearInterval(timer);
+        }
+    };
+    const timer = setInterval(tick, 1000);
+    tick();
+}
+
+$$('[data-voucher-use]').forEach((button) => {
+    button.addEventListener('click', async () => {
+        const code = button.dataset.voucherUse;
+        const message = $('[data-voucher-msg]');
+
+        try {
+            localStorage.setItem('halu_promo_code', code);
+        } catch {
+            /* penyimpanan browser tidak tersedia: kode tetap bisa diketik manual */
+        }
+
+        try {
+            await navigator.clipboard.writeText(code);
+        } catch {
+            /* clipboard tidak diizinkan: abaikan */
+        }
+
+        if (message) message.textContent = `Kode ${code} disimpan. Masukkan di halaman Detail pesanan.`;
+        const label = button.textContent;
+        button.textContent = 'Tersalin ✓';
+        setTimeout(() => { button.textContent = label; }, 2000);
+    });
+});
