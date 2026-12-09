@@ -57,13 +57,16 @@
         </section>
 
         {{-- Teks berjalan --}}
+        {{-- Satu .track berisi barisan kata diulang genap (12x); animasi marquee menggeser -50% lalu mengulang tanpa putus, jadi separuhnya harus lebih lebar dari layar. --}}
         <div class="ticker" aria-hidden="true">
             <div>
-                @for ($repeat = 0; $repeat < 3; $repeat++)
-                    @foreach (config('halu.ticker') as $word)
-                        <span>{{ $word }}</span><b>✳</b>
-                    @endforeach
-                @endfor
+                <div class="track">
+                    @for ($repeat = 0; $repeat < 12; $repeat++)
+                        @foreach (config('halu.ticker') as $word)
+                            <span>{{ $word }}</span><b>✳</b>
+                        @endforeach
+                    @endfor
+                </div>
             </div>
         </div>
 
@@ -85,11 +88,12 @@
         {{-- Bukti sosial --}}
         <section class="trust" aria-label="Halu di marketplace">
             <div class="mp-run" aria-hidden="true">
+                {{-- Salinan genap (10x): animasi menggeser -50%, jadi separuhnya harus lebih lebar dari layar. Salinan ke-2 dst. disembunyikan saat "kurangi gerakan". --}}
                 <div class="mp-track">
-                    @for ($copy = 0; $copy < 2; $copy++)
-                        <span class="mp-logo"><img src="{{ asset('halu/img/shopee.svg') }}" alt="" style="height:32px" height="32" width="100"></span>
-                        <span class="mp-logo"><img src="{{ asset('halu/img/tokopedia.webp') }}" alt="" style="height:28px" height="28" width="136"></span>
-                        <span class="mp-logo"><img src="{{ asset('halu/img/tiktok-shop.webp') }}" alt="" style="height:30px" height="30" width="30"><b>TikTok Shop</b></span>
+                    @for ($copy = 0; $copy < 10; $copy++)
+                        <span @class(['mp-logo', 'dup' => $copy > 0])><img src="{{ asset('halu/img/shopee.svg') }}" alt="" style="height:32px" height="32" width="100"></span>
+                        <span @class(['mp-logo', 'dup' => $copy > 0])><img src="{{ asset('halu/img/tokopedia.webp') }}" alt="" style="height:28px" height="28" width="136"></span>
+                        <span @class(['mp-logo', 'dup' => $copy > 0])><img src="{{ asset('halu/img/tiktok-shop.webp') }}" alt="" style="height:30px" height="30" width="30"><b>TikTok Shop</b></span>
                     @endfor
                 </div>
             </div>

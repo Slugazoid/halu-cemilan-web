@@ -98,6 +98,7 @@
                     data-menu-slug="{{ $item->slug }}"
                     data-menu-name="{{ $item->name }}"
                     data-menu-price="{{ $finalPrice }}"
+                    data-menu-base="{{ $item->price }}"
                     data-menu-weight="{{ $item->weight_grams }}"
                     data-menu-photo="{{ $item->photo_url ?? '' }}"
                     data-has-options="{{ $hasOptions ? '1' : '0' }}"
