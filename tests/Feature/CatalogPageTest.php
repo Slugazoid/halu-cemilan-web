@@ -216,9 +216,9 @@ class CatalogPageTest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('-20%')
-            ->assertSee('Rp 14.400')
-            ->assertSee('<del class="text-xs text-muted-foreground">Rp 18.000</del>', false);
+            ->assertSee('−20%')
+            ->assertSee('Rp14.400')
+            ->assertSee('<s class="was">Rp18.000</s>', false);
     }
 
     public function test_inactive_scheduled_and_expired_discounts_do_not_appear_in_catalog(): void

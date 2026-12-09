@@ -292,5 +292,27 @@
     "tiktok": "https://www.tiktok.com/@halucemilaninstan",
     "instagram": "https://www.instagram.com/halucemilaninstan/"
   },
-  "opening_hours": "09.00–21.00"
+  "opening_hours": "09.00–21.00",
+  "faqs": [
+    [
+      "Bagaimana cara membeli cemilan Halu?",
+      "Pilih cemilan dan variannya di website, isi data pengiriman, lalu kirim pesanan lewat WhatsApp. Admin Halu akan mengonfirmasi dan memproses pesananmu."
+    ],
+    [
+      "Ada ukuran dan rasa apa saja?",
+      "Setiap produk punya pilihan ukuran (misalnya 250 g, 500 g, atau 1 kg) dan rasa yang berbeda. Lihat detailnya di kartu produk atau di dialog pilihan varian."
+    ],
+    [
+      "Berapa ongkos kirim dan waktu pengiriman?",
+      "Ongkir dihitung sesuai alamat tujuan dan dikonfirmasi admin lewat WhatsApp. Kurir lokal untuk Bandung, ekspedisi ke luar kota."
+    ],
+    [
+      "Di mana saya bisa melihat komposisi dan izin edar?",
+      "Tanyakan lewat WhatsApp, admin akan membantu memberikan informasi komposisi dan izin edar produk."
+    ],
+    [
+      "Apakah bisa membeli dalam jumlah banyak?",
+      "Bisa. Untuk pembelian dalam jumlah besar atau pesanan acara, hubungi admin lewat WhatsApp."
+    ]
+  ]
 }

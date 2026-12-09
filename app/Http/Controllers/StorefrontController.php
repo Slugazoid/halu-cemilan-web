@@ -3,14 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\Discount;
+use App\Models\Faq;
 use App\Models\MenuItem;
+use App\Models\PromoCode;
 use App\Models\StoreSetting;
 use App\Services\MenuPricingService;
 use App\Support\MenuCardPresenter;
 use App\Support\SeoMeta;
+use App\Support\VoucherPresenter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 class StorefrontController extends Controller
@@ -18,22 +23,76 @@ class StorefrontController extends Controller
     public function home(): View
     {
         $store = $this->store();
+        $seo = SeoMeta::home($store);
 
         if (! $store->is_published) {
-            return view('store.home', ['store' => $store, 'featured' => collect(), 'seo' => SeoMeta::home($store)]);
+            return view('store.home', ['store' => $store, 'cards' => collect(), 'categories' => collect(), 'faqs' => collect(), 'seo' => $seo]);
         }
+
+        $pricing = app(MenuPricingService::class);
+
+        // Empat menu untuk bagian "Explore Our Snacks": unggulan dulu, sisanya diisi menu lain.
+        $cards = MenuItem::query()
+            ->visible()
+            ->with(['category.discounts', 'discounts', 'optionGroups.options'])
+            ->withExists('optionGroups as has_options')
+            ->orderByDesc('is_featured')
+            ->orderBy('sort_order')
+            ->limit(4)
+            ->get()
+            ->map(fn (MenuItem $item) => MenuCardPresenter::make($item, $pricing));
 
         return view('store.home', [
             'store' => $store,
-            'featured' => MenuItem::query()
-                ->visible()
-                ->where('is_featured', true)
-                ->with(['category.discounts', 'discounts'])
-                ->withExists('optionGroups as has_options')
-                ->orderBy('sort_order')
-                ->limit(8)
-                ->get(),
-            'seo' => SeoMeta::home($store),
+            'cards' => $cards,
+            'categories' => Category::query()->withVisibleMenus()->orderBy('sort_order')->orderBy('name')->orderBy('id')->get(),
+            'faqs' => Faq::query()->visible()->get(),
+            'seo' => $seo,
+        ]);
+    }
+
+    public function promo(): View
+    {
+        $store = $this->publishedStore();
+        $now = now();
+        $pricing = app(MenuPricingService::class);
+
+        $cards = MenuItem::query()
+            ->visible()
+            ->with(['category.discounts', 'discounts', 'optionGroups.options'])
+            ->withExists('optionGroups as has_options')
+            ->orderBy('sort_order')
+            ->get()
+            ->map(fn (MenuItem $item) => MenuCardPresenter::make($item, $pricing))
+            ->filter(fn (array $card) => $card['has_discount'])
+            ->values();
+
+        // Contoh beda harga: produk dengan selisih harga terbesar.
+        $compare = $cards->filter(fn (array $card) => $card['was_price'] !== null)
+            ->sortByDesc(fn (array $card) => $card['was_price'] - $card['min_price'])
+            ->first();
+
+        // Hitung mundur mengikuti diskon aktif yang paling cepat berakhir.
+        $endsAt = Discount::query()->activeAt($now)->whereNotNull('ends_at')->min('ends_at');
+
+        $vouchers = PromoCode::query()
+            ->activeAt($now)
+            ->where(fn ($query) => $query->whereNull('quota')->orWhereColumn('used_count', '<', 'quota'))
+            ->orderBy('id')
+            ->get()
+            ->map(fn (PromoCode $promo) => VoucherPresenter::make($promo));
+
+        return view('store.promo', [
+            'store' => $store,
+            'cards' => $cards,
+            'compare' => $compare,
+            'endsAt' => $endsAt ? Carbon::parse($endsAt) : null,
+            'vouchers' => $vouchers,
+            'seo' => SeoMeta::page(
+                $store,
+                'Promo khusus web',
+                'Diskon cemilan dan kode promo khusus pesanan lewat website '.$store->name.'.',
+            ),
         ]);
     }
 

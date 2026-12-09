@@ -4986,3 +4986,271 @@ body:has(#v-beranda:not([hidden])) .site-foot {
   background: #d8cfc4;
   cursor: not-allowed;
 }
+
+/* ===== PR 2: Beranda (sesuai Figma) + halaman Promo ===== */
+.filter {
+  display: inline-block;
+}
+.filter[aria-current="true"] {
+  background: var(--red);
+  color: #fff;
+  border-color: var(--red);
+}
+.hero-art {
+  position: relative;
+}
+.hero-ctrl {
+  position: absolute;
+  right: 0;
+  bottom: 18px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: rgba(255, 250, 243, 0.92);
+  padding: 8px 14px;
+  border-radius: 40px 0 0 40px;
+}
+.hero-ctrl button {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  font-size: 16px;
+  color: var(--red);
+}
+.hero-ctrl button:hover {
+  background: #f0ddc4;
+}
+.market.loc .loc-card .actions {
+  margin-top: 6px;
+}
+.loc-card dl > div {
+  margin: 0;
+}
+
+.promo-page {
+  padding-top: 30px;
+  padding-bottom: 90px;
+}
+.promo-hero {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 32px;
+  align-items: center;
+  background: var(--red);
+  color: var(--cream);
+  border-radius: 24px;
+  padding: 35px;
+}
+.ph-badge {
+  display: inline-block;
+  background: var(--yellow);
+  color: var(--red);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 7px 13px;
+  border-radius: 30px;
+}
+.promo-hero h1 {
+  color: var(--cream);
+  font-size: clamp(36px, 4.6vw, 56px);
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  margin: 14px 0 12px;
+}
+.promo-hero h1 em {
+  color: var(--yellow);
+}
+.promo-hero p {
+  max-width: 520px;
+  color: var(--cream);
+  line-height: 1.55;
+}
+.ph-count {
+  background: var(--cream);
+  color: var(--dark);
+  border-radius: 20px;
+  padding: 22px 20px;
+  text-align: center;
+}
+.ph-count p {
+  color: var(--dark);
+  font-weight: 700;
+  font-size: 14px;
+}
+.ph-count > small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.ph-boxes {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 14px 0;
+}
+.ph-boxes span {
+  display: grid;
+  gap: 2px;
+  min-width: 56px;
+  padding: 10px 6px 8px;
+  background: #f7e7ca;
+  border-radius: 12px;
+}
+.ph-boxes b {
+  font: 500 32px/1 var(--serif);
+  color: var(--red);
+  font-variant-numeric: tabular-nums;
+}
+.ph-boxes small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.promo-compare {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr auto;
+  gap: 20px;
+  align-items: center;
+  margin: 18px 0 8px;
+  padding: 16px 22px;
+  border: 1.5px dashed var(--yellow);
+  border-radius: 14px;
+  background: #fdf1d6;
+}
+.cmp-item {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.cmp-item img {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.cmp-item b {
+  display: block;
+  font-size: 17px;
+}
+.promo-compare small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.promo-compare s {
+  font-size: 17px;
+  color: var(--muted);
+}
+.promo-compare strong {
+  font: 700 22px var(--sans);
+  color: var(--red);
+}
+.cmp-save {
+  background: #2d6a2f;
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  padding: 10px 16px;
+  border-radius: 30px;
+  white-space: nowrap;
+}
+.promo-section {
+  margin-top: 38px;
+}
+.promo-section h2 {
+  font-size: 30px;
+  color: var(--red);
+  margin-bottom: 16px;
+}
+.promo-section h2 small {
+  font: 400 12px var(--sans);
+  color: var(--muted);
+  margin-left: 8px;
+  letter-spacing: 0;
+}
+.vouchers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.voucher {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  width: min(384px, 100%);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  overflow: hidden;
+  padding-right: 16px;
+}
+.v-amt {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  min-width: 92px;
+  padding: 14px 10px;
+  background: var(--red);
+  color: #fff;
+  border-right: 3px dotted var(--cream);
+}
+.v-amt b {
+  font: 400 26px/1.1 var(--serif);
+}
+.v-amt small {
+  font-size: 11px;
+  font-weight: 700;
+}
+.v-body {
+  display: grid;
+  gap: 4px;
+  align-content: center;
+  flex: 1;
+  padding-block: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.v-body strong {
+  font: 700 16px var(--sans);
+  letter-spacing: 0.06em;
+  color: var(--dark);
+}
+.v-body em {
+  font-style: normal;
+  color: var(--red);
+  font-weight: 700;
+}
+.voucher .btn {
+  align-self: center;
+  min-height: 42px;
+  padding: 8px 18px;
+}
+.voucher-msg {
+  min-height: 20px;
+  margin-top: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #2d6a2f;
+}
+.promo-note {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.market-logo.tokopedia {
+  font: 700 21px var(--sans);
+  color: #03ac0e;
+}
+@media (max-width: 900px) {
+  .promo-hero {
+    grid-template-columns: 1fr;
+    padding: 26px 20px;
+  }
+  .promo-compare {
+    grid-template-columns: 1fr 1fr;
+  }
+  .cmp-save {
+    justify-self: start;
+  }
+  .hero-ctrl {
+    bottom: 10px;
+  }
+}

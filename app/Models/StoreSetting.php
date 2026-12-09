@@ -88,6 +88,38 @@ class StoreSetting extends Model
         return $result;
     }
 
+    /** Jam buka diringkas: "Senin–Minggu, 09.00–21.00" (hari berurutan berjam sama digabung). */
+    public function openingHoursSummary(string $separator = ' · '): string
+    {
+        $groups = [];
+
+        foreach ($this->openingHoursByDay() as $day => $time) {
+            if (in_array(mb_strtolower((string) $time), ['', 'libur', 'tutup'], true)) {
+                continue;
+            }
+
+            $last = array_key_last($groups);
+
+            if ($last !== null && $groups[$last]['time'] === $time) {
+                $groups[$last]['to'] = $day;
+            } else {
+                $groups[] = ['from' => $day, 'to' => $day, 'time' => $time];
+            }
+        }
+
+        return collect($groups)
+            ->map(fn (array $g) => ($g['from'] === $g['to'] ? $g['from'] : $g['from'].'–'.$g['to']).', '.$g['time'])
+            ->implode($separator);
+    }
+
+    /** Nomor WhatsApp untuk tampilan: 6281220004821 → 0812-2000-4821. */
+    public function whatsappDisplay(): ?string
+    {
+        return $this->whatsapp_number
+            ? preg_replace('/^62(\d{3})(\d{4})(\d+)$/', '0$1-$2-$3', $this->whatsapp_number)
+            : null;
+    }
+
     protected function logoUrl(): Attribute
     {
         return Attribute::get(fn (): ?string => $this->logo_path ? Storage::disk('public')->url($this->logo_path) : null);

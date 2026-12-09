@@ -45,7 +45,7 @@ class StoreSettingsTest extends TestCase
     public function test_button_labels_can_be_changed_and_fall_back_to_defaults(): void
     {
         StoreSetting::query()->sole()->forceFill(['name' => 'Toko', 'is_published' => true])->save();
-        $this->get(route('home'))->assertOk()->assertSee('Lihat menu');
+        $this->get(route('home'))->assertOk()->assertSee('Jelajahi Cemilan');
 
         Livewire::test(StoreSettings::class, ['section' => 'pengaturan'])
             ->set('fields.whatsapp_number', '081234567890')
@@ -53,7 +53,7 @@ class StoreSettingsTest extends TestCase
             ->call('save')
             ->assertHasNoErrors();
 
-        $this->get(route('home'))->assertOk()->assertSee('Cek camilan')->assertDontSee('Lihat menu');
+        $this->get(route('home'))->assertOk()->assertSee('Cek camilan')->assertDontSee('Jelajahi Cemilan');
         $this->assertSame('Pesan via WhatsApp', StoreSetting::query()->sole()->buttonLabel('order_whatsapp'));
 
         Livewire::test(StoreSettings::class, ['section' => 'pengaturan'])

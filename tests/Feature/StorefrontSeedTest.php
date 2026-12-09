@@ -56,7 +56,7 @@ class StorefrontSeedTest extends TestCase
             ->assertSee('/halu/fonts/fraunces-normal-latin.woff2', false)
             ->assertDontSee('fonts.googleapis.com', false)
             ->assertSee('Lewati ke konten')
-            ->assertSee('Menu unggulan');
+            ->assertSee('Explore Our Snacks');
     }
 
     public function test_home_hero_shows_store_name_tagline_and_whatsapp_button(): void
