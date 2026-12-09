@@ -56,12 +56,15 @@ class MenuPricingService
     /**
      * Ringkasan harga & badge diskon untuk kartu dan detail menu publik (FR-82).
      *
-     * @return array{base_price: int, unit_price: int, discount_id: ?int, savings: int, badge: ?string}
+     * `ends_at` = akhir promo yang sedang berlaku (null bila tanpa promo atau tanpa batas waktu).
+     *
+     * @return array{base_price: int, unit_price: int, discount_id: ?int, savings: int, badge: ?string, ends_at: ?CarbonInterface}
      */
     public function cardPricing(MenuItem $menu, ?CarbonInterface $at = null): array
     {
         $pricing = $this->calculate($menu, 0, $at);
         $badge = null;
+        $endsAt = null;
 
         if ($pricing['discount_id'] !== null && $pricing['unit_price'] < $menu->price) {
             $discount = $menu->discounts
@@ -69,6 +72,7 @@ class MenuPricingService
                 ->firstWhere('id', $pricing['discount_id']);
 
             if ($discount !== null) {
+                $endsAt = $discount->ends_at;
                 $badge = $discount->type === DiscountType::Percent
                     ? "-{$discount->value}%"
                     : 'Hemat '.Rupiah::format($pricing['savings']);
@@ -81,6 +85,7 @@ class MenuPricingService
             'discount_id' => $pricing['discount_id'],
             'savings' => $pricing['savings'],
             'badge' => $badge,
+            'ends_at' => $endsAt,
         ];
     }
 

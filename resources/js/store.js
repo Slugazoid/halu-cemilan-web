@@ -1,5 +1,5 @@
 /*
- * Keranjang, dialog varian, dan checkout storefront (tanpa akun).
+ * Keranjang melayang, dialog varian/detail produk, dan checkout storefront (tanpa akun).
  * Format keranjang di localStorage "halu_cart": lihat docs/05-kontrak-checkout.md.
  * Harga di browser hanya untuk tampilan; server menghitung ulang semuanya.
  */
@@ -10,7 +10,7 @@ const config = window.haluStore ?? { urls: {}, labels: {} };
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-const rupiah = (amount) => `Rp ${Number(amount).toLocaleString('id-ID')}`;
+const rupiah = (amount) => `Rp${Number(amount).toLocaleString('id-ID')}`;
 
 function h(tag, attrs = {}, ...children) {
     const node = document.createElement(tag);
@@ -86,20 +86,46 @@ const cart = {
     clear: () => cart.write(emptyCart()),
 };
 
-/* ---------- Toast ---------- */
+/* ---------- Format tampilan ---------- */
 
-function toast(message) {
-    const region = $('[data-toast]');
-    if (!region) return;
-    const node = h('p', { class: 'pointer-events-auto rounded-full bg-ink px-5 py-3 text-sm font-semibold text-cream shadow-lg', text: message });
-    region.replaceChildren(node);
-    setTimeout(() => node.remove(), 2600);
-}
+const SIZE_GROUP = /ukuran|berat/i;
+const weightText = (grams) => (grams >= 1000 ? `${(grams / 1000).toLocaleString('id-ID')} kg` : `${grams} g`);
+const itemWeight = (item) => item.weight_grams + item.options.reduce((sum, o) => sum + (o.extra_weight_grams ?? 0), 0);
+/** "500 g · Pedas daun jeruk": berat + pilihan selain ukuran (ukuran sudah terwakili berat). */
+const itemSummary = (item) => [weightText(itemWeight(item)), ...item.options.filter((o) => !SIZE_GROUP.test(o.group_name)).map((o) => o.name)].join(' · ');
+const photoOf = (url) => url || config.placeholder;
 
-/* ---------- Dialog keranjang ---------- */
+/* ---------- Keranjang melayang (panel + tombol mengambang) ---------- */
 
-function optionText(item) {
-    return item.options.map((o) => `${o.group_name}: ${o.name}`).join(' · ');
+let lastAddedKey = null;
+let reduceMotion = false;
+try {
+    reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+} catch { /* abaikan */ }
+let fallbackTimer = null;
+
+const panel = () => $('[data-cart-panel]');
+const panelOpen = () => Boolean(panel() && !panel().hidden);
+
+function cartRow(item, index) {
+    const qty = item.quantity;
+    const unit = cart.unitTotal(item);
+    const extras = item.options.reduce((sum, o) => sum + o.extra_price, 0);
+    const was = item.base_price && item.base_price + extras > unit ? (item.base_price + extras) * qty : null;
+    const step = (symbol, label, onClick, disabled = false) => h('button', { type: 'button', 'aria-label': label, disabled, onclick: onClick, text: symbol });
+
+    return h('div', { class: `cart-row${cart.key(item) === lastAddedKey ? ' is-new' : ''}` },
+        h('img', { src: photoOf(item.photo_url), alt: '', width: '56', height: '56', loading: 'lazy' }),
+        h('div', {},
+            h('b', { text: item.name }),
+            h('div', { class: 'opts', text: itemSummary(item) }),
+            item.notes ? h('div', { class: 'opts', text: `Catatan: ${item.notes}` }) : null,
+            h('div', { class: 'price' }, rupiah(unit * qty), was ? h('s', { class: 'was', text: rupiah(was) }) : null),
+            h('div', { class: 'qty' },
+                step('−', `Kurangi ${item.name}`, () => cart.update(index, { quantity: qty - 1 }), qty <= 1),
+                h('output', { 'aria-live': 'polite', text: qty }),
+                step('+', `Tambah ${item.name}`, () => cart.update(index, { quantity: qty + 1 }), qty >= MAX_QTY),
+                h('button', { type: 'button', class: 'remove', 'aria-label': `Hapus ${item.name}`, onclick: () => cart.remove(index), text: 'Hapus' }))));
 }
 
 function renderCart() {
@@ -113,63 +139,97 @@ function renderCart() {
         node.hidden = count === 0;
     });
     $$('[data-cart-total]').forEach((node) => (node.textContent = rupiah(subtotal)));
+    $$('[data-cart-label]').forEach((node) => (node.textContent = `${count} item di keranjang`));
     $$('[data-cart-fab]').forEach((node) => (node.hidden = count === 0 || Boolean($('[data-checkout-root]'))));
 
-    const dialog = $('[data-cart-dialog]');
-    if (!dialog) return;
+    const root = panel();
+    if (!root) return;
+    if (count === 0) lastAddedKey = null;
 
-    $('[data-cart-subtotal]', dialog).textContent = rupiah(subtotal);
-    $('[data-cart-footer]', dialog).classList.toggle('hidden', data.items.length === 0);
+    $('[data-cart-subtotal]', root).textContent = rupiah(subtotal);
+    $('[data-cart-footer]', root).hidden = data.items.length === 0;
 
-    const body = $('[data-cart-body]', dialog);
+    const body = $('[data-cart-body]', root);
     if (data.items.length === 0) {
         body.replaceChildren(
-            h('div', { class: 'grid justify-items-center gap-3 py-8 text-center' },
-                h('p', { class: 'text-lg font-semibold', text: 'Keranjang masih kosong.' }),
-                h('a', { class: 'store-btn store-btn-primary', href: config.urls.catalog, text: 'Lihat menu' })),
-        );
+            h('div', { class: 'vone', style: 'padding:24px 0;text-align:center' },
+                h('p', { style: 'margin:0 0 14px', text: 'Keranjang masih kosong.' }),
+                h('a', { class: 'btn primary', href: config.urls.catalog, text: 'Lihat menu' })));
         return;
     }
-
-    body.replaceChildren(...data.items.map((item, index) => {
-        const stepper = (label, onClick, disabled = false) =>
-            h('button', { type: 'button', class: 'inline-flex size-11 cursor-pointer items-center justify-center rounded-full border border-border bg-white text-lg font-bold hover:bg-cream disabled:cursor-not-allowed disabled:opacity-40', 'aria-label': label, disabled, onclick: onClick, text: label.startsWith('Kurangi') ? '−' : '+' });
-
-        return h('article', { class: 'grid gap-2 rounded-2xl border border-border bg-white p-3' },
-            h('div', { class: 'flex items-start justify-between gap-3' },
-                h('div', { class: 'min-w-0' },
-                    h('p', { class: 'font-semibold break-words', text: item.name }),
-                    optionText(item) ? h('p', { class: 'text-sm text-muted-foreground', text: optionText(item) }) : null),
-                h('p', { class: 'shrink-0 font-bold text-brand', text: rupiah(cart.unitTotal(item) * item.quantity) })),
-            h('input', {
-                type: 'text', maxlength: '100', value: item.notes ?? '', placeholder: 'Catatan (opsional)', 'aria-label': `Catatan untuk ${item.name}`,
-                class: 'store-input', onchange: (event) => cart.update(index, { notes: event.target.value.trim() || null }),
-            }),
-            h('div', { class: 'flex items-center justify-between gap-2' },
-                h('div', { class: 'flex items-center gap-2' },
-                    stepper(`Kurangi ${item.name}`, () => cart.update(index, { quantity: item.quantity - 1 }), item.quantity <= 1),
-                    h('span', { class: 'min-w-8 text-center font-bold', 'aria-live': 'polite', text: item.quantity }),
-                    stepper(`Tambah ${item.name}`, () => cart.update(index, { quantity: item.quantity + 1 }), item.quantity >= MAX_QTY)),
-                h('button', { type: 'button', class: 'min-h-11 cursor-pointer px-2 text-sm font-semibold text-muted-foreground underline underline-offset-4', onclick: () => cart.remove(index), 'aria-label': `Hapus ${item.name}`, text: 'Hapus' })));
-    }));
+    body.replaceChildren(...data.items.map(cartRow));
 }
 
-function openDialog(dialog) {
-    if (dialog && !dialog.open) dialog.showModal();
+function stopAutoClose() {
+    clearTimeout(fallbackTimer);
+    const timer = $('[data-mini-timer]');
+    if (timer) timer.hidden = true;
 }
 
-function initCartDialog() {
-    const dialog = $('[data-cart-dialog]');
-    if (!dialog) return;
+function startAutoClose() {
+    const timer = $('[data-mini-timer]');
+    stopAutoClose();
+    if (reduceMotion) {
+        // Tanpa animasi bilah waktu: tutup sendiri setelah jeda, kecuali sedang disorot/difokus.
+        const tick = () => {
+            const root = panel();
+            if (!root || root.hidden) return;
+            if (root.matches(':hover') || root.contains(document.activeElement)) fallbackTimer = setTimeout(tick, 2000);
+            else setPanel(false);
+        };
+        fallbackTimer = setTimeout(tick, 5000);
+        return;
+    }
+    if (timer) {
+        timer.hidden = false; // memulai ulang animasi CSS "cd" (3 detik, berhenti saat disorot)
+        timer.onanimationend = () => setPanel(false);
+    }
+}
+
+function setPanel(open, { auto = false, status = null } = {}) {
+    const root = panel();
+    if (!root) return;
+    stopAutoClose();
+    const statusNode = $('[data-mini-status]', root);
+    statusNode.hidden = !(open && status);
+    statusNode.textContent = open && status ? status : '';
+    root.hidden = !open;
+    $$('[data-cart-open]').forEach((node) => node.setAttribute('aria-expanded', String(open)));
+    if (!open) {
+        lastAddedKey = null;
+        return;
+    }
+    renderCart();
+    if (auto) startAutoClose();
+    else root.focus({ preventScroll: true });
+}
+
+function initCartPanel() {
+    const root = panel();
+    if (!root) return;
+
     document.addEventListener('click', (event) => {
-        if (event.target.closest('[data-cart-open]')) {
-            renderCart();
-            openDialog(dialog);
+        const path = event.composedPath();
+        const inside = (selector) => path.some((node) => node.matches?.(selector));
+        if (inside('[data-cart-open]')) {
+            setPanel(!panelOpen());
+        } else if (inside('[data-cart-close]')) {
+            setPanel(false);
+        } else if (panelOpen() && !inside('[data-cart-panel], dialog')) {
+            setPanel(false);
         }
     });
-    $('[data-cart-clear]', dialog)?.addEventListener('click', () => {
-        if (confirm('Kosongkan semua isi keranjang?')) cart.clear();
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !panelOpen() || $$('dialog').some((d) => d.open)) return;
+        setPanel(false);
+        ($('[data-cart-fab]:not([hidden])') ?? $('[data-cart-open]'))?.focus();
     });
+    // Begitu pembeli mulai memakai panel, jangan tutup sendiri.
+    root.addEventListener('pointerdown', stopAutoClose);
+    root.addEventListener('focusin', stopAutoClose);
+}
+
+function initDialogs() {
     $$('dialog').forEach((node) => {
         node.addEventListener('click', (event) => {
             if (event.target === node || event.target.closest('[data-dialog-close]')) node.close();
@@ -177,96 +237,196 @@ function initCartDialog() {
     });
 }
 
-/* ---------- Dialog varian + tombol "+" ---------- */
+function openDialog(dialog) {
+    if (dialog && !dialog.open) dialog.showModal();
+}
 
-async function openVariantDialog(menuId, trigger) {
-    const dialog = $('[data-variant-dialog]');
-    const form = $('[data-variant-form]', dialog);
-    const body = $('[data-variant-body]', dialog);
-    const errorNode = $('[data-variant-error]', dialog);
-    const submit = $('[data-variant-submit]', dialog);
+/** Masukkan ke keranjang lalu tampilkan panel melayang dengan kabar singkat (tertutup sendiri). */
+function addToCart(item) {
+    lastAddedKey = cart.key(item);
+    const capped = cart.add(item);
+    const detail = itemSummary(item);
+    setPanel(true, {
+        auto: true,
+        status: `${capped ? `Maksimal ${MAX_QTY} per item. ` : ''}✳ ${item.name} (${detail}) ditambahkan.`,
+    });
+}
 
-    $('[data-variant-title]', dialog).textContent = trigger.dataset.menuName;
-    body.replaceChildren(h('p', { class: 'text-muted-foreground', text: 'Memuat pilihan…' }));
-    errorNode.classList.add('hidden');
-    submit.disabled = true;
-    openDialog(dialog);
+/* ---------- Dialog pilih varian & detail produk ---------- */
 
-    let menu;
-    try {
-        const response = await fetch(config.urls.menuOptions.replace('__ID__', menuId), { headers: { Accept: 'application/json' } });
-        if (!response.ok) throw new Error();
-        menu = await response.json();
-    } catch {
-        body.replaceChildren(h('p', { class: 'font-semibold text-brand', text: 'Pilihan menu tidak dapat dimuat. Coba lagi.' }));
-        return;
+function promoText(menu) {
+    if (!menu.badge || menu.unit_price >= menu.base_price) return null;
+    const badge = menu.badge.replace('-', '−');
+    let text = `Promo ${badge}`;
+    if (menu.promo_ends_at) {
+        const end = new Date(menu.promo_ends_at);
+        if (!Number.isNaN(end.getTime())) text += ` s.d. ${end.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}`;
+    }
+    return text;
+}
+
+function renderPicker(mode, dialog, form, menu) {
+    let quantity = 1;
+    const detail = mode === 'detail';
+    const groupName = (group) => (SIZE_GROUP.test(group.name) ? 'berat' : group.name.toLowerCase());
+    const inputName = (group) => `group-${group.id}`;
+    const checkedOption = (group) => {
+        const input = form.querySelector(`input[name="${inputName(group)}"]:checked`);
+        return input && input.value ? group.options.find((o) => String(o.id) === input.value) ?? null : null;
+    };
+    const picks = () => menu.option_groups.map((group) => ({ group, option: checkedOption(group) })).filter(({ option }) => option);
+
+    const priceNode = h('strong', { class: detail ? '' : 'vprice' });
+    const wasNode = h('s', { class: 'was' });
+    const weightNode = h('p', { class: 'vone' });
+    const qtyNode = h('output', { 'aria-live': 'polite' });
+    const buyLabel = h('span');
+    const errorNode = h('p', { class: 'err', role: 'alert', hidden: true });
+    const minus = h('button', { type: 'button', 'aria-label': 'Kurangi jumlah', text: '−', onclick: () => { quantity = Math.max(1, quantity - 1); refresh(); } });
+    const plus = h('button', { type: 'button', 'aria-label': 'Tambah jumlah', text: '+', onclick: () => { quantity = Math.min(MAX_QTY, quantity + 1); refresh(); } });
+
+    const extras = () => picks().reduce((sum, { option }) => sum + option.extra_price, 0);
+    const extraWeight = () => picks().reduce((sum, { option }) => sum + option.extra_weight_grams, 0);
+
+    function refresh() {
+        const unit = menu.unit_price + extras();
+        const was = menu.unit_price < menu.base_price ? menu.base_price + extras() : null;
+        priceNode.textContent = rupiah(unit);
+        wasNode.textContent = was ? rupiah(was) : '';
+        wasNode.hidden = !was;
+        const weight = weightText(menu.weight_grams + extraWeight());
+        const names = picks().filter(({ group }) => !SIZE_GROUP.test(group.name)).map(({ option }) => option.name);
+        weightNode.textContent = detail ? [weight, ...names].join(' · ') : `Berat: ${weight}`;
+        qtyNode.textContent = quantity;
+        minus.disabled = quantity <= 1;
+        plus.disabled = quantity >= MAX_QTY;
+        buyLabel.textContent = `Tambah · ${rupiah(unit * quantity)}`;
+        errorNode.hidden = true;
+        // Harga kecil pada chip ukuran mengikuti harga satuan terkini.
+        $$('[data-chip-price]', form).forEach((node) => (node.textContent = rupiah(menu.unit_price + Number(node.dataset.chipPrice))));
     }
 
-    let quantity = 1;
-    const priceNode = h('span', { class: 'font-bold text-brand' });
-    const qtyNode = h('span', { class: 'min-w-8 text-center font-bold', 'aria-live': 'polite' });
-
-    const selected = () => menu.option_groups.map((group) => {
-        const checked = form.querySelector(`input[name="group-${group.id}"]:checked`);
-        return checked && checked.value ? { group, option: group.options.find((o) => String(o.id) === checked.value) } : { group, option: null };
-    });
-    const unitTotal = () => menu.unit_price + selected().reduce((sum, { option }) => sum + (option?.extra_price ?? 0), 0);
-    const refresh = () => {
-        qtyNode.textContent = quantity;
-        priceNode.textContent = rupiah(unitTotal() * quantity);
+    const chip = (group, option, checked) => {
+        const showFull = SIZE_GROUP.test(group.name) && group.options.some((o) => o.extra_price > 0);
+        return h('label', { class: 'vchip' },
+            h('input', { type: 'radio', name: inputName(group), value: option ? option.id : '', checked, onchange: refresh }),
+            option ? option.name : 'Tanpa pilihan',
+            option && showFull ? h('small', { 'data-chip-price': option.extra_price, text: rupiah(menu.unit_price + option.extra_price) }) : null,
+            option && !showFull && option.extra_price > 0 ? h('small', { text: `+${rupiah(option.extra_price)}` }) : null);
     };
 
-    const groups = menu.option_groups.map((group) => h('fieldset', { class: 'grid gap-2' },
-        h('legend', { class: 'mb-1 font-semibold' }, group.name, h('span', { class: 'ml-2 text-xs font-normal text-muted-foreground', text: group.is_required ? 'Wajib dipilih' : 'Opsional' })),
-        group.is_required ? null : h('label', { class: 'flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-border bg-white px-3' },
-            h('input', { type: 'radio', name: `group-${group.id}`, value: '', checked: true, onchange: refresh }), h('span', { class: 'flex-1', text: 'Tanpa pilihan' })),
-        ...group.options.map((option) => h('label', { class: 'flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-border bg-white px-3' },
-            h('input', { type: 'radio', name: `group-${group.id}`, value: option.id, onchange: refresh }),
-            h('span', { class: 'flex-1', text: option.name }),
-            option.extra_price > 0 ? h('span', { class: 'text-sm text-muted-foreground', text: `+${rupiah(option.extra_price)}` }) : null))));
+    const groupBlocks = menu.option_groups.map((group) => {
+        if (group.options.length === 1 && group.is_required) {
+            const only = group.options[0];
+            return h('p', { class: 'vone' }, h('b', { text: `${group.name}: ` }), only.name,
+                h('input', { type: 'radio', name: inputName(group), value: only.id, checked: true, hidden: true, onchange: refresh }));
+        }
+        const sizeFirst = SIZE_GROUP.test(group.name);
+        return h('fieldset', { class: 'vgroup' },
+            h('legend', { text: `Pilih ${groupName(group)}` }),
+            h('div', { class: 'vchips' },
+                group.is_required ? null : chip(group, null, true),
+                ...group.options.map((option, index) => chip(group, option, group.is_required && sizeFirst && index === 0))));
+    });
 
-    const notes = h('input', { type: 'text', maxlength: '100', placeholder: 'Catatan (opsional)', 'aria-label': 'Catatan untuk menu ini', class: 'store-input' });
-    const stepper = (label, symbol, delta) => h('button', { type: 'button', class: 'inline-flex size-11 cursor-pointer items-center justify-center rounded-full border border-border bg-white text-lg font-bold hover:bg-cream', 'aria-label': label, text: symbol, onclick: () => { quantity = Math.min(MAX_QTY, Math.max(1, quantity + delta)); refresh(); } });
+    const noteId = `vNote-${mode}`;
+    const note = h('input', { id: noteId, type: 'text', maxlength: '100', placeholder: 'Contoh: dibungkus terpisah', autocomplete: 'off' });
+    const noteField = h('div', { class: 'vnote-field' },
+        h('label', { for: noteId }, 'Catatan untuk admin ', h('span', { class: 'vopt', text: '(opsional)' })),
+        note);
 
-    body.replaceChildren(...groups, notes,
-        h('div', { class: 'flex items-center justify-between gap-3' },
-            h('div', { class: 'flex items-center gap-2' }, stepper('Kurangi jumlah', '−', -1), qtyNode, stepper('Tambah jumlah', '+', 1)), priceNode));
+    const buy = h('div', { class: 'buy' },
+        h('div', { class: 'stepper' }, minus, qtyNode, plus),
+        h('button', { type: 'submit', class: 'btn primary', 'data-variant-submit': true }, buyLabel));
+
+    const promo = promoText(menu);
+    const title = h('h2', { id: detail ? 'judul-detail' : 'judul-varian', text: menu.name });
+    const priceRow = h('div', { class: detail ? 'detail-price' : 'vprice-row' }, priceNode, wasNode);
+
+    if (detail) {
+        form.className = 'product-detail';
+        form.replaceChildren(
+            h('div', { class: 'pd-media' }, h('img', { src: photoOf(menu.photo_url), alt: menu.photo_alt ?? menu.name })),
+            h('div', { class: 'detail-copy' },
+                menu.category ? h('span', { class: 'eyebrow', text: menu.category }) : null,
+                title,
+                menu.description ? h('p', { text: menu.description }) : null,
+                priceRow,
+                promo ? h('span', { class: 'promo-tag vpromo', text: promo }) : null,
+                weightNode, ...groupBlocks, noteField, errorNode, buy));
+    } else {
+        form.className = 'variant-body';
+        form.replaceChildren(
+            h('div', { class: 'vtitle' },
+                menu.category ? h('span', { class: 'eyebrow', text: menu.category }) : null,
+                title, priceRow,
+                promo ? h('span', { class: 'promo-tag vpromo', text: promo }) : null,
+                weightNode),
+            ...groupBlocks, noteField, errorNode, buy);
+    }
     refresh();
-    submit.disabled = false;
 
     form.onsubmit = (event) => {
         event.preventDefault();
-        const picks = selected();
-        const missing = picks.find(({ group, option }) => group.is_required && !option);
+        const missing = menu.option_groups.find((group) => group.is_required && !checkedOption(group));
         if (missing) {
-            errorNode.textContent = `Pilih ${missing.group.name} dulu.`;
-            errorNode.classList.remove('hidden');
+            errorNode.textContent = `Pilih ${groupName(missing)} dulu.`;
+            errorNode.hidden = false;
+            form.querySelector(`input[name="${inputName(missing)}"]`)?.focus();
             return;
         }
-        const capped = cart.add({
-            menu_id: menu.id, name: menu.name, slug: menu.slug, photo_url: menu.photo_url, unit_price: menu.unit_price, weight_grams: menu.weight_grams,
-            options: picks.filter(({ option }) => option).map(({ group, option }) => ({ group_id: group.id, group_name: group.name, option_id: option.id, name: option.name, extra_price: option.extra_price, extra_weight_grams: option.extra_weight_grams })),
-            notes: notes.value, quantity,
-        });
         dialog.close();
-        toast(capped ? `Maksimal ${MAX_QTY} per item. ${menu.name} ditambahkan.` : `${menu.name} ditambahkan ke keranjang.`);
+        addToCart({
+            menu_id: menu.id, name: menu.name, slug: menu.slug, photo_url: menu.photo_url, base_price: menu.base_price, unit_price: menu.unit_price, weight_grams: menu.weight_grams,
+            options: picks().map(({ group, option }) => ({ group_id: group.id, group_name: group.name, option_id: option.id, name: option.name, extra_price: option.extra_price, extra_weight_grams: option.extra_weight_grams })),
+            notes: note.value, quantity,
+        });
     };
+}
+
+async function openPicker(mode, menuId, fallbackUrl) {
+    const dialog = $(mode === 'detail' ? '[data-detail-dialog]' : '[data-variant-dialog]');
+    const form = $('form', dialog);
+    form.className = mode === 'detail' ? 'product-detail' : 'variant-body';
+    form.onsubmit = (event) => event.preventDefault();
+    form.replaceChildren(h('div', { class: mode === 'detail' ? 'detail-copy' : '' }, h('p', { class: 'vone', role: 'status', text: 'Memuat pilihan…' })));
+    openDialog(dialog);
+
+    try {
+        const response = await fetch(config.urls.menuOptions.replace('__ID__', menuId), { headers: { Accept: 'application/json' } });
+        if (!response.ok) throw new Error();
+        renderPicker(mode, dialog, form, await response.json());
+    } catch {
+        form.replaceChildren(h('div', { class: mode === 'detail' ? 'detail-copy' : '' },
+            h('p', { class: 'err', role: 'alert', text: 'Pilihan menu tidak dapat dimuat.' }),
+            fallbackUrl ? h('a', { class: 'btn', href: fallbackUrl, text: 'Buka halaman menu' }) : null));
+    }
 }
 
 function initAddButtons() {
     document.addEventListener('click', (event) => {
         const button = event.target.closest('[data-add-to-cart]');
-        if (!button || button.disabled) return;
-        const { menuId, menuName } = button.dataset;
-        if (button.dataset.hasOptions === '1') {
-            openVariantDialog(menuId, button);
+        if (button && !button.disabled) {
+            const { menuId, menuName } = button.dataset;
+            if (button.dataset.hasOptions === '1') {
+                openPicker('variant', menuId, button.dataset.menuUrl);
+                return;
+            }
+            const base = Number(button.dataset.menuBase) || null;
+            addToCart({
+                menu_id: Number(menuId), name: menuName, slug: button.dataset.menuSlug, photo_url: button.dataset.menuPhoto || null, base_price: base,
+                unit_price: Number(button.dataset.menuPrice), weight_grams: Number(button.dataset.menuWeight), options: [], notes: null, quantity: 1,
+            });
             return;
         }
-        const capped = cart.add({
-            menu_id: Number(menuId), name: menuName, slug: button.dataset.menuSlug, photo_url: button.dataset.menuPhoto || null,
-            unit_price: Number(button.dataset.menuPrice), weight_grams: Number(button.dataset.menuWeight), options: [], notes: null, quantity: 1,
-        });
-        toast(capped ? `Maksimal ${MAX_QTY} per item. ${menuName} ditambahkan.` : `${menuName} ditambahkan ke keranjang.`);
+
+        // Klik foto/nama pada kartu produk membuka dialog detail (tautan ke halaman menu tetap ada untuk SEO).
+        const link = event.target.closest('[data-product] a[href]');
+        if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const add = link.closest('[data-product]').querySelector('[data-add-to-cart]');
+        if (!add || add.disabled) return;
+        event.preventDefault();
+        openPicker('detail', add.dataset.menuId, link.href);
     });
 }
 
@@ -281,9 +441,9 @@ function rememberSource() {
 
 /* ---------- Halaman checkout ---------- */
 
-function toCartItem(line) {
+function toCartItem(line, bases = new Map()) {
     return {
-        menu_id: line.menu_id, name: line.name, slug: line.slug, photo_url: line.photo_url, unit_price: line.unit_price, weight_grams: line.menu_weight_grams,
+        menu_id: line.menu_id, name: line.name, slug: line.slug, photo_url: line.photo_url, base_price: bases.get(line.menu_id) ?? null, unit_price: line.unit_price, weight_grams: line.menu_weight_grams,
         options: line.options, notes: line.notes, quantity: line.quantity,
     };
 }
@@ -377,7 +537,8 @@ function initCheckout() {
 
     /** Samakan keranjang di browser dengan hasil hitung server. */
     function syncCart(review) {
-        cart.write({ version: 1, items: review.lines.map(toCartItem) });
+        const bases = new Map(cart.read().items.map((item) => [item.menu_id, item.base_price]));
+        cart.write({ version: 1, items: review.lines.map((line) => toCartItem(line, bases)) });
     }
 
     async function runReview({ announce = true } = {}) {
@@ -533,7 +694,8 @@ function initCheckout() {
 
 function start() {
     rememberSource();
-    initCartDialog();
+    initDialogs();
+    initCartPanel();
     initAddButtons();
     initCheckout();
     document.addEventListener('cart:change', renderCart);

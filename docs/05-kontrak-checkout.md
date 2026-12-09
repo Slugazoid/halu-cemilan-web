@@ -13,7 +13,7 @@ Harga di browser hanya tampilan; server selalu menghitung ulang harga, berat, ke
 
 | Method & path | Fungsi |
 |---|---|
-| `GET /api/menu/{id}` | Varian & harga terkini satu menu (404 jika disembunyikan/habis) |
+| `GET /api/menu/{id}` | Varian & harga terkini satu menu untuk dialog varian/detail: `category`, `description`, `photo_url`, `photo_alt`, `base_price`, `unit_price`, `badge` dan `promo_ends_at` (null bila tanpa promo), `option_groups` (404 jika disembunyikan/habis) |
 | `POST /checkout/tinjau` | Hitung ulang keranjang + promo tanpa menyimpan |
 | `POST /checkout` | Buat pesanan `HC-0001`, `HC-0002`, … (dibuat server saat submit) |
 | `GET /terkirim/{kode}` | Halaman "Pesanan siap" (URL bertanda tangan, tidak bisa ditebak) |

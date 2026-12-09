@@ -52,6 +52,7 @@
                     data-menu-slug="{{ $item->slug }}"
                     data-menu-name="{{ $item->name }}"
                     data-menu-price="{{ $card['unit_price'] }}"
+                    data-menu-base="{{ $item->price }}"
                     data-menu-weight="{{ $item->weight_grams }}"
                     data-menu-photo="{{ $item->photo_url ?? '' }}"
                     data-has-options="{{ $card['has_options'] ? '1' : '0' }}"

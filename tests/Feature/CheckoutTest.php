@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Discount;
 use App\Models\District;
 use App\Models\MenuItem;
 use App\Models\MenuOptionGroup;
@@ -66,7 +67,8 @@ class CheckoutTest extends TestCase
     public function test_checkout_page_is_noindex_and_cart_ui_is_on_storefront(): void
     {
         $this->get(route('store.checkout'))->assertOk()->assertSee('noindex', false)->assertSee('data-checkout-form', false);
-        $this->get('/')->assertOk()->assertSee('data-cart-open', false)->assertSee('data-cart-dialog', false);
+        $this->get('/')->assertOk()->assertSee('data-cart-open', false)->assertSee('data-cart-panel', false)
+            ->assertSee('data-variant-dialog', false)->assertSee('data-detail-dialog', false);
     }
 
     public function test_menu_options_endpoint_lists_variants_and_hides_unavailable_menu(): void
@@ -79,6 +81,32 @@ class CheckoutTest extends TestCase
 
         $menu->update(['is_available' => false]);
         $this->getJson(route('store.menu.options', $menu))->assertNotFound();
+    }
+
+    public function test_menu_options_endpoint_includes_detail_and_promo_info_for_dialogs(): void
+    {
+        $menu = $this->variantMenu();
+        $menu->update(['description' => 'Makaroni kriuk pedas.']);
+        $endsAt = now()->addDays(10)->startOfSecond();
+        $discount = Discount::create([
+            'name' => 'Promo Desember', 'type' => 'percent', 'value' => 10, 'is_active' => true,
+            'starts_at' => now()->subDay(), 'ends_at' => $endsAt,
+        ]);
+        $discount->menuItems()->attach($menu);
+
+        $this->getJson(route('store.menu.options', $menu->refresh()))->assertOk()
+            ->assertJsonPath('category', $menu->category->name)
+            ->assertJsonPath('description', 'Makaroni kriuk pedas.')
+            ->assertJsonPath('badge', '-10%')
+            ->assertJsonPath('base_price', $menu->price)
+            ->assertJsonPath('promo_ends_at', $endsAt->toIso8601String());
+    }
+
+    public function test_menu_options_endpoint_has_no_promo_fields_without_discount(): void
+    {
+        $this->getJson(route('store.menu.options', $this->variantMenu()))->assertOk()
+            ->assertJsonPath('badge', null)
+            ->assertJsonPath('promo_ends_at', null);
     }
 
     public function test_review_recalculates_price_on_the_server(): void

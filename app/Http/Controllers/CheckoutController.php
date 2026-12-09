@@ -37,14 +37,20 @@ class CheckoutController extends Controller
     {
         abort_unless($menuItem->is_visible && $menuItem->is_available && $this->storeSetting()->is_published, 404);
 
-        $menuItem->load('optionGroups.options');
+        $menuItem->load('optionGroups.options', 'category');
         $price = $pricing->calculate($menuItem);
+        $promo = $pricing->cardPricing($menuItem);
 
         return response()->json([
             'id' => $menuItem->id,
             'name' => $menuItem->name,
             'slug' => $menuItem->slug,
+            'category' => $menuItem->category?->name,
+            'description' => $menuItem->description,
             'photo_url' => $menuItem->photo_url,
+            'photo_alt' => $menuItem->photo_alt_text,
+            'badge' => $promo['badge'],
+            'promo_ends_at' => $promo['ends_at']?->toIso8601String(),
             'base_price' => $price['base_price'],
             'unit_price' => $price['unit_price'],
             'weight_grams' => $menuItem->weight_grams,
