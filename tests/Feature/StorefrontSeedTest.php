@@ -18,7 +18,7 @@ class StorefrontSeedTest extends TestCase
 
         $this->get('/')->assertOk()->assertSee('Halu Cemilan Instan')->assertSee('Camilan pedas gurih khas Bandung');
         $this->get(route('store.catalog'))->assertOk()
-            ->assertSee('Usus Ayam Crispy')->assertSee('Rp 18.000')->assertSee('Makaroni Spiral Balado');
+            ->assertSee('Usus Ayam Crispy')->assertSee('Rp18.000')->assertSee('Makaroni Spiral Balado');
     }
 
     public function test_hidden_menu_is_not_shown_in_catalog(): void
@@ -52,8 +52,9 @@ class StorefrontSeedTest extends TestCase
         $this->get('/')
             ->assertSee('--store-primary: #A12620;', false)
             ->assertSee('--store-heading-font: \'Fraunces\'', false)
-            ->assertSee('fonts.googleapis.com/css2?family=DM+Sans', false)
-            ->assertSee('fonts.googleapis.com/css2?family=Fraunces', false)
+            ->assertSee('/halu/fonts/dm-sans-normal-latin.woff2', false)
+            ->assertSee('/halu/fonts/fraunces-normal-latin.woff2', false)
+            ->assertDontSee('fonts.googleapis.com', false)
             ->assertSee('Lewati ke konten')
             ->assertSee('Menu unggulan');
     }
@@ -66,7 +67,7 @@ class StorefrontSeedTest extends TestCase
             ->assertSee('<h1', false)
             ->assertSee('Camilan pedas gurih khas Bandung')
             ->assertSee('https://wa.me/', false)
-            ->assertSee('Chat WA');
+            ->assertSee('Hubungi kami');
     }
 
     public function test_invalid_color_and_font_fall_back_to_defaults(): void

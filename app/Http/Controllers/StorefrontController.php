@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\MenuItem;
 use App\Models\StoreSetting;
+use App\Services\MenuPricingService;
+use App\Support\MenuCardPresenter;
 use App\Support\SeoMeta;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -48,6 +50,7 @@ class StorefrontController extends Controller
         $categories = Category::query()
             ->withVisibleMenus()
             ->withCount(['menuItems as visible_menu_items_count' => fn (Builder $query) => $query->visible()])
+            ->orderBy('sort_order')
             ->orderBy('name')
             ->orderBy('id')
             ->get();
@@ -61,7 +64,7 @@ class StorefrontController extends Controller
             ->whereNull('categories.deleted_at')
             ->when($category, fn (Builder $query) => $query->whereBelongsTo($category))
             ->when($search !== '', fn (Builder $query) => $query->whereLike('menu_items.name', '%'.$search.'%'))
-            ->with(['category.discounts', 'discounts'])
+            ->with(['category.discounts', 'discounts', 'optionGroups.options'])
             ->withExists('optionGroups as has_options')
             ->orderBy('categories.sort_order')->orderBy('categories.name')->orderBy('categories.id')
             ->orderBy('menu_items.sort_order')->orderBy('menu_items.name')->orderBy('menu_items.id')
@@ -72,7 +75,11 @@ class StorefrontController extends Controller
 
         $seo = SeoMeta::catalog($store, $category);
 
-        return view('store.catalog', compact('store', 'categories', 'category', 'items', 'itemGroups', 'totalMenuCount', 'search', 'seo'));
+        $pricing = app(MenuPricingService::class);
+        $cards = $items->map(fn (MenuItem $item) => MenuCardPresenter::make($item, $pricing));
+        $initialPromo = $request->boolean('promo');
+
+        return view('store.catalog', compact('store', 'categories', 'category', 'items', 'itemGroups', 'totalMenuCount', 'search', 'seo', 'cards', 'initialPromo'));
     }
 
     public function item(string $slug): View
