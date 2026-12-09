@@ -160,7 +160,7 @@ class AdminPanelTest extends TestCase
 
         $this->assertDatabaseHas('store_settings', ['id' => StoreSetting::SINGLETON_ID, 'is_published' => true, 'whatsapp_number' => '6281234567890']);
         $this->get(route('home'))->assertOk()->assertSee('Toko Contoh')->assertSee('Basreng Pedas')
-            ->assertSee('--store-primary: #004080')->assertSee('--store-accent: #F09000')->assertSee('bg-amber-50/40');
+            ->assertSee('--store-primary: #004080')->assertSee('--store-accent: #F09000');
         $this->get(route('store.privacy'))->assertOk()->assertSee('Kebijakan privasi toko.');
         $this->get(route('store.catalog'))->assertOk()->assertSee('Basreng Pedas');
         $this->get(route('store.category', $category->slug))->assertOk()->assertSee('Basreng Pedas');
@@ -180,7 +180,7 @@ class AdminPanelTest extends TestCase
         $drinks->menuItems()->create(['name' => 'Menu Rahasia', 'slug' => 'menu-rahasia', 'price' => 5000, 'weight_grams' => 200, 'is_visible' => false]);
 
         $this->get(route('store.catalog'))->assertOk()
-            ->assertSeeInOrder(['>Minuman</h2>', 'Es Teh', '>Camilan</h2>', 'Basreng Pedas'], false)
+            ->assertSeeInOrder(['Es Teh', 'Basreng Pedas'], false)
             ->assertDontSee('Menu Rahasia');
 
         $this->get(route('store.catalog', ['cari' => 'Basreng']))->assertOk()

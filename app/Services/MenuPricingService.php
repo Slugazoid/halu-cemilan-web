@@ -96,6 +96,11 @@ class MenuPricingService
             ? intdiv($basePrice * (100 - $discount->value), 100)
             : $basePrice - $discount->value;
 
+        // Harga berakhiran 99 (Rp34.999) tetap berakhiran 99 setelah diskon, sesuai desain Figma.
+        if ($basePrice % 100 === 99) {
+            return min($basePrice, max(99, intdiv($price + 1, 100) * 100 - 1));
+        }
+
         return min($basePrice, max(100, intdiv($price, 100) * 100));
     }
 }

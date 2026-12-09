@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [StorefrontController::class, 'home'])->name('home');
 Route::get('/tentang', [StorefrontController::class, 'about'])->name('store.about');
 Route::get('/menu', [StorefrontController::class, 'catalog'])->name('store.catalog');
+// Sementara: halaman Promo penuh menyusul di PR berikutnya; untuk sekarang arahkan ke katalog terfilter.
+Route::redirect('/promo', '/menu?promo=1')->name('store.promo');
 Route::get('/menu/kategori/{slug}', [StorefrontController::class, 'catalog'])->name('store.category');
 Route::get('/menu/{slug}', [StorefrontController::class, 'item'])->name('store.item');
 Route::get('/kebijakan-privasi', [StorefrontController::class, 'legal'])->name('store.privacy');

@@ -38,12 +38,11 @@ class CatalogPageTest extends TestCase
         $response = $this->get(route('store.catalog'));
 
         $response->assertOk()
-            ->assertSee('sticky top-16', false)
             ->assertSee('Beranda')
             ->assertSeeInOrder([
-                '>Minuman</h2>',
+                'data-cat="Minuman"',
+                'data-cat="Camilan"',
                 'Es Teh Manis',
-                '>Camilan</h2>',
                 'Usus Crispy',
                 'Makaroni Pedas',
             ], false)
@@ -81,8 +80,7 @@ class CatalogPageTest extends TestCase
             ->assertSee('Best Seller')
             ->assertSee('Baru')
             ->assertSee('Pedas')
-            ->assertSee('bg-brand text-brand-fg', false)
-            ->assertSee('>S<', false)
+            ->assertSee('halu/img/placeholder.svg', false)
             ->assertSee('data-menu-id="'.$withoutPhoto->id.'"', false);
     }
 
@@ -110,7 +108,7 @@ class CatalogPageTest extends TestCase
 
         $response->assertOk()
             ->assertSee('Habis')
-            ->assertSee('bg-zinc-100 text-muted-foreground', false)
+            ->assertSee('is-soldout', false)
             ->assertSee('data-menu-id="'.$available->id.'"', false)
             ->assertDontSee('data-menu-id="'.$soldOut->id.'"', false)
             ->assertSee('aria-label="Makaroni Balado sedang habis"', false)
@@ -125,10 +123,10 @@ class CatalogPageTest extends TestCase
 
         $this->get(route('store.catalog'))
             ->assertOk()
-            ->assertSee('data-catalog-root', false)
-            ->assertSee('data-catalog-search-input', false)
-            ->assertSee('data-menu-name="usus ayam crispy"', false)
-            ->assertDontSee('Menu tidak ditemukan.');
+            ->assertSee('id="catalog-root"', false)
+            ->assertSee('id="searchInput"', false)
+            ->assertSee('data-name="usus ayam crispy"', false)
+            ->assertSee('id="empty"', false);
 
         $this->get(route('store.catalog', ['cari' => 'Usus']))
             ->assertOk()
@@ -137,8 +135,8 @@ class CatalogPageTest extends TestCase
 
         $this->get(route('store.catalog', ['cari' => 'TidakAdaMenu']))
             ->assertOk()
-            ->assertSee('Menu tidak ditemukan.')
-            ->assertSee('Hapus pencarian');
+            ->assertSee('Belum ketemu cemilannya.')
+            ->assertSee('Hapus semua filter');
     }
 
     public function test_menu_card_discount_slot_renders_strikethrough_price_and_badge(): void
@@ -206,14 +204,14 @@ class CatalogPageTest extends TestCase
 
         $this->get(route('store.catalog'))
             ->assertOk()
-            ->assertSee('-20%')
-            ->assertDontSee('-10%')
-            ->assertSee('Rp 14.400')
-            ->assertSee('<del class="text-xs text-muted-foreground">Rp 18.000</del>', false)
+            ->assertSee('−20%')
+            ->assertDontSee('−10%')
+            ->assertSee('Rp14.400')
+            ->assertSee('<s class="was">Rp18.000</s>', false)
             ->assertSee('data-menu-price="14400"', false)
             ->assertSee('Hemat Rp 5.000')
-            ->assertSee('Rp 10.000')
-            ->assertSee('<del class="text-xs text-muted-foreground">Rp 15.000</del>', false)
+            ->assertSee('Rp10.000')
+            ->assertSee('<s class="was">Rp15.000</s>', false)
             ->assertSee('data-menu-price="10000"', false);
 
         $this->get(route('home'))
@@ -261,9 +259,9 @@ class CatalogPageTest extends TestCase
 
         $this->get(route('store.catalog'))
             ->assertOk()
-            ->assertSee('Rp 12.000')
+            ->assertSee('Rp12.000')
             ->assertSee('data-menu-price="12000"', false)
-            ->assertDontSee('<del', false)
+            ->assertDontSee('<s class="was"', false)
             ->assertDontSee('-25%')
             ->assertDontSee('-30%')
             ->assertDontSee('Hemat Rp 4.000');
