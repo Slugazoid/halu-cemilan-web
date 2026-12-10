@@ -136,9 +136,17 @@ class Orders extends Component
     {
         return Order::query()
             ->when($this->filters['search'] !== '', function (Builder $query): void {
-                $term = '%'.$this->filters['search'].'%';
-                $query->where(function (Builder $query) use ($term): void {
-                    $query->whereLike('code', $term)->orWhereLike('customer_name', $term)->orWhereLike('customer_phone', $term);
+                $search = $this->filters['search'];
+                $term = '%'.$search.'%';
+                $phone = preg_match('/^\+?[\d\s().-]+$/', $search) ? preg_replace('/\D+/', '', $search) : null;
+                if ($phone !== null && str_starts_with($phone, '08')) {
+                    $phone = '62'.substr($phone, 1);
+                } elseif ($phone !== null && str_starts_with($phone, '8')) {
+                    $phone = '62'.$phone;
+                }
+                $query->where(function (Builder $query) use ($term, $phone): void {
+                    $query->whereLike('code', $term)->orWhereLike('customer_name', $term)->orWhereLike('customer_phone', $term)
+                        ->when($phone !== null && $phone !== '', fn (Builder $query) => $query->orWhereLike('customer_phone', '%'.$phone.'%'));
                 });
             })
             ->when($this->filters['status'] !== '', fn (Builder $query) => $query->where('status', $this->filters['status']))
