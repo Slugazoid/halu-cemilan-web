@@ -11,6 +11,7 @@ use App\Models\Order;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class AdminOrderDetailTest extends TestCase
@@ -138,6 +139,25 @@ class AdminOrderDetailTest extends TestCase
             ->assertSee('Rp 14.000')->assertSee('https://wa.me/6281234567890?text=', false)
             ->assertSee('&lt;script&gt;', false)->assertDontSee('<script>alert(1)</script>', false)
             ->assertSee('&lt;img', false)->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    }
+
+    #[TestWith(['6281234567890', '0812-3456-7890', '6281234567890'])]
+    #[TestWith(['081234567890', '0812-3456-7890', '6281234567890'])]
+    #[TestWith(['+6281234567890', '0812-3456-7890', '6281234567890'])]
+    #[TestWith(['salah', 'salah', null])]
+    #[TestWith(['', 'Nomor tidak tersedia', null])]
+    public function test_phone_display_uses_local_format_without_changing_saved_number_or_whatsapp_link(string $saved, string $display, ?string $destination): void
+    {
+        $order = Order::factory()->create(['customer_phone' => $saved]);
+        $this->actingAs(Admin::factory()->create(), 'admin');
+
+        $response = $this->get(route('admin.pesanan.show', $order->code))->assertOk()->assertSee($display);
+        if ($destination !== null) {
+            $response->assertSee('https://wa.me/'.$destination.'?text=', false);
+        } else {
+            $response->assertDontSee('https://wa.me/', false);
+        }
+        $this->assertSame($saved, $order->refresh()->customer_phone);
     }
 
     public function test_invalid_status_and_unknown_order_return_errors_without_changes(): void

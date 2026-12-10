@@ -22,6 +22,7 @@ class AdminOrderController extends Controller
 
         return view('admin.orders.show', [
             'order' => $order,
+            'phoneDisplay' => $phone === null ? ($order->customer_phone ?: 'Nomor tidak tersedia') : PhoneNumber::display($phone),
             'whatsappUrl' => $whatsappUrl,
             'mapsUrl' => $this->mapsUrl($order->address_snapshot ?? []),
             'statuses' => OrderStatus::cases(),
