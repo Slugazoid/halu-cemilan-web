@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminBuyerController;
 use App\Http\Controllers\AdminOrderController;
 use App\Http\Controllers\AdminPasswordController;
 use App\Http\Controllers\AdminSessionController;
@@ -52,6 +53,7 @@ Route::prefix('admin')->name('admin.')->middleware(PreventAdminIndexing::class)-
 
         Route::get('/pesanan/{order:code}', [AdminOrderController::class, 'show'])->can('manage-orders')->name('pesanan.show');
         Route::put('/pesanan/{order:code}', [AdminOrderController::class, 'update'])->can('manage-orders')->name('pesanan.update');
+        Route::get('/pelanggan/{phone}', [AdminBuyerController::class, 'show'])->where('phone', '628[0-9]{7,12}')->can('manage-orders')->name('pelanggan.show');
         Route::view('/promo/diskon/tambah', 'admin.discounts.form', ['showForm' => true])->can('admin-owner')->name('discounts.create');
         Route::view('/banner/tambah', 'admin.banners.form')->name('banners.create');
         Route::get('/banner/{banner}/ubah', fn (Banner $banner) => view('admin.banners.form', ['bannerId' => $banner->id]))->name('banners.edit');
