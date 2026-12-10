@@ -1,0 +1,8 @@
+/*
+ * Tampilan storefront sesuai desain Figma dosen (di-port dari clone statis).
+ * Layer `halu` diletakkan di antara `base` dan `components` supaya utilitas
+ * Tailwind di halaman lama tetap menang sampai halamannya dimigrasi.
+ * File ini harus dimuat SEBELUM app.css.
+ */
+@layer theme, base, halu, components, utilities;
+@import './halu.css' layer(halu);

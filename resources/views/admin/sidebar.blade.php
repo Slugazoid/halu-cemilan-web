@@ -11,7 +11,7 @@
 
     <nav class="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto" aria-label="Navigasi admin">
         <a href="{{ route('admin.dashboard') }}" @if(request()->routeIs('admin.dashboard')) aria-current="page" @endif class="admin-nav">
-            <x-admin.icon name="dashboard" /> Dasboard
+            <x-admin.icon name="dashboard" /> Dashboard
         </a>
         @foreach (['Operasional', 'Toko'] as $group)
             @if ($group === 'Toko' && Gate::denies('admin-owner'))
@@ -20,8 +20,8 @@
             <div>
                 <p class="px-2 py-1 text-xs font-medium text-muted-foreground">{{ $group }}</p>
                 @foreach (config('admin.sections') as $section => $page)
-                    @continue($page['group'] !== $group || ($section === 'setup' && ($storePublished ?? false)))
-                    <a href="{{ route('admin.'.$section) }}" @if(request()->routeIs('admin.'.$section)) aria-current="page" @endif class="admin-nav">
+                    @continue($page['group'] !== $group || ($page['owner'] && Gate::denies('admin-owner')) || ($section === 'setup' && ($storePublished ?? false)))
+                    <a href="{{ route('admin.'.$section) }}" @if(request()->routeIs('admin.'.$section, 'admin.'.$section.'.*')) aria-current="page" @endif class="admin-nav">
                         <x-admin.icon :name="$page['icon']" /> {{ $page['label'] }}
                     </a>
                 @endforeach

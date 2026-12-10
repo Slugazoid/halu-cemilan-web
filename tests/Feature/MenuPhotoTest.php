@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Livewire\Admin\Catalog;
+use App\Livewire\Admin\MenuForm;
 use App\Models\Admin;
 use App\Models\Category;
 use App\Models\MenuItem;
@@ -31,7 +31,7 @@ class MenuPhotoTest extends TestCase
 
     private function createMenu(?UploadedFile $photo = null, string $alt = ''): MenuItem
     {
-        Livewire::test(Catalog::class)
+        Livewire::test(MenuForm::class)
             ->set('item.category_id', $this->category->id)
             ->set('item.name', 'Basreng Pedas')
             ->set('item.price', 12000)
@@ -76,8 +76,7 @@ class MenuPhotoTest extends TestCase
         $menu = $this->createMenu(UploadedFile::fake()->image('a.jpg', 300, 300));
         $old = $menu->photo_path;
 
-        Livewire::test(Catalog::class)
-            ->call('editItem', $menu->id)
+        Livewire::test(MenuForm::class, ['menuItemId' => $menu->id])
             ->set('photo', UploadedFile::fake()->image('b.jpg', 300, 300))
             ->call('saveItem')
             ->assertHasNoErrors();
@@ -93,8 +92,7 @@ class MenuPhotoTest extends TestCase
         $menu = $this->createMenu(UploadedFile::fake()->image('a.jpg', 300, 300));
         $path = $menu->photo_path;
 
-        Livewire::test(Catalog::class)
-            ->call('editItem', $menu->id)
+        Livewire::test(MenuForm::class, ['menuItemId' => $menu->id])
             ->set('item.price', 13000)
             ->call('saveItem')
             ->assertHasNoErrors();
@@ -108,7 +106,7 @@ class MenuPhotoTest extends TestCase
         $menu = $this->createMenu(UploadedFile::fake()->image('a.jpg', 300, 300));
         $path = $menu->photo_path;
 
-        Livewire::test(Catalog::class)->call('editItem', $menu->id)->call('removePhoto')->assertHasNoErrors();
+        Livewire::test(MenuForm::class, ['menuItemId' => $menu->id])->call('removePhoto')->assertHasNoErrors();
 
         $this->assertNull($menu->refresh()->photo_path);
         Storage::disk('public')->assertMissing($path);
@@ -116,7 +114,7 @@ class MenuPhotoTest extends TestCase
 
     public function test_invalid_photos_and_long_alt_text_are_rejected(): void
     {
-        $form = fn () => Livewire::test(Catalog::class)
+        $form = fn () => Livewire::test(MenuForm::class)
             ->set('item.category_id', $this->category->id)
             ->set('item.name', 'Basreng Pedas')
             ->set('item.price', 12000)

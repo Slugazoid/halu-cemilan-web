@@ -1,0 +1,318 @@
+{
+  "_catatan": "Katalog contoh dari desain Figma dosen (clone halu-cemilan-instan.vercel.app). Harga belum final; harga Sosis Goreng 1 kg adalah perkiraan karena di desain belum diisi. Akhir promo di Figma tertulis 15 Des (halaman Promo) dan 31 Des (kartu); seed memakai 31 Des supaya diskon tetap tampil saat demo 18 Des.",
+  "categories": [
+    "Makaroni",
+    "Basreng",
+    "Sosis",
+    "Usus",
+    "Siomay",
+    "Paket bundling"
+  ],
+  "promo_end": "2026-12-31 23:59:59",
+  "menu": [
+    {
+      "cat": "Makaroni",
+      "name": "Makaroni Pedas Bumbu Cikruh",
+      "desc": "Makaroni kriuk dengan bumbu cikruh pedas dan aroma daun jeruk.",
+      "image": "makaroni",
+      "type": "satuan",
+      "price": 21499,
+      "weight": 500,
+      "options": [
+        {
+          "group": "Ukuran",
+          "required": true,
+          "items": [
+            [
+              "500 g",
+              0,
+              0
+            ],
+            [
+              "1 kg",
+              13980,
+              500
+            ]
+          ]
+        }
+      ],
+      "promo_pct": null
+    },
+    {
+      "cat": "Makaroni",
+      "name": "Makaroni Cikruh 450 g",
+      "desc": "Makaroni cikruh kemasan 450 g dengan tiga pilihan rasa.",
+      "image": "makaroni",
+      "type": "satuan",
+      "price": 21499,
+      "weight": 450,
+      "options": [
+        {
+          "group": "Rasa",
+          "required": true,
+          "items": [
+            [
+              "Jagung manis",
+              0,
+              0
+            ],
+            [
+              "Pedas",
+              0,
+              0
+            ],
+            [
+              "Rendang",
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "promo_pct": null
+    },
+    {
+      "cat": "Basreng",
+      "name": "Basreng Campur",
+      "desc": "Basreng renyah sekilo, pilih pedas, original, atau campur keduanya.",
+      "image": "basreng",
+      "type": "satuan",
+      "price": 40999,
+      "weight": 1000,
+      "options": [
+        {
+          "group": "Rasa",
+          "required": true,
+          "items": [
+            [
+              "Pedas",
+              0,
+              0
+            ],
+            [
+              "Original",
+              0,
+              0
+            ],
+            [
+              "Campur",
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "promo_pct": 15
+    },
+    {
+      "cat": "Sosis",
+      "name": "Sosis Goreng",
+      "desc": "Sosis goreng garing dengan bumbu pedas daun jeruk.",
+      "image": "sosis",
+      "type": "satuan",
+      "price": 19499,
+      "weight": 250,
+      "options": [
+        {
+          "group": "Ukuran",
+          "required": true,
+          "items": [
+            [
+              "250 g",
+              0,
+              0
+            ],
+            [
+              "500 g",
+              19256,
+              250
+            ],
+            [
+              "1 kg",
+              58000,
+              750
+            ]
+          ]
+        }
+      ],
+      "promo_pct": 10
+    },
+    {
+      "cat": "Usus",
+      "name": "Usus Ayam Crispy",
+      "desc": "Usus ayam goreng crispy, gurih pedas dengan daun jeruk.",
+      "image": null,
+      "type": "satuan",
+      "price": 24499,
+      "weight": 500,
+      "options": [
+        {
+          "group": "Ukuran",
+          "required": true,
+          "items": [
+            [
+              "500 g",
+              0,
+              0
+            ],
+            [
+              "1 kg",
+              30300,
+              500
+            ]
+          ]
+        }
+      ],
+      "promo_pct": null
+    },
+    {
+      "cat": "Siomay",
+      "name": "Siomay Kering Mini",
+      "desc": "Siomay kering ukuran mini, pas buat ngemil sedikit-sedikit.",
+      "image": null,
+      "type": "satuan",
+      "price": 4699,
+      "weight": 100,
+      "options": [
+        {
+          "group": "Ukuran",
+          "required": true,
+          "items": [
+            [
+              "100 g",
+              0,
+              0
+            ],
+            [
+              "500 g",
+              15800,
+              400
+            ]
+          ]
+        },
+        {
+          "group": "Rasa",
+          "required": true,
+          "items": [
+            [
+              "Pedas daun jeruk",
+              0,
+              0
+            ],
+            [
+              "Original",
+              300,
+              0
+            ],
+            [
+              "Pedas",
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "promo_pct": null
+    },
+    {
+      "cat": "Paket bundling",
+      "name": "Bundling Makaroni",
+      "desc": "Dua rasa makaroni daun jeruk dalam satu paket sekilo.",
+      "image": "makaroni",
+      "type": "bundling",
+      "price": 34999,
+      "weight": 1000,
+      "options": [],
+      "promo_pct": null
+    },
+    {
+      "cat": "Paket bundling",
+      "name": "Bundling Basreng Sosis",
+      "desc": "Basreng dan sosis goreng, dua favorit sekaligus.",
+      "image": "sosis",
+      "type": "bundling",
+      "price": 39599,
+      "weight": 1000,
+      "options": [],
+      "promo_pct": null
+    },
+    {
+      "cat": "Paket bundling",
+      "name": "Bundling Makaroni 3 Rasa",
+      "desc": "Tiga kemasan kecil makaroni, cocok buat coba-coba rasa.",
+      "image": "bundle-wide",
+      "type": "bundling",
+      "price": 21999,
+      "weight": 300,
+      "options": [],
+      "promo_pct": null
+    },
+    {
+      "cat": "Paket bundling",
+      "name": "Bundling Usus Ayam 3 Rasa",
+      "desc": "Usus ayam crispy dalam tiga rasa sekaligus.",
+      "image": "bundle",
+      "type": "bundling",
+      "price": 26999,
+      "weight": 300,
+      "options": [],
+      "promo_pct": null
+    },
+    {
+      "cat": "Paket bundling",
+      "name": "Paket Hemat 6-in-1",
+      "desc": "Enam cemilan Halu dalam satu paket, pas buat rame-rame.",
+      "image": "bundle",
+      "type": "bundling",
+      "price": 36499,
+      "weight": 600,
+      "options": [],
+      "promo_pct": 10
+    }
+  ],
+  "promo_codes": [
+    {
+      "code": "HALU10",
+      "type": "percent",
+      "value": 10,
+      "max_discount": 15000,
+      "min_spend": 50000
+    },
+    {
+      "code": "NGEMIL5K",
+      "type": "fixed",
+      "value": 5000,
+      "max_discount": null,
+      "min_spend": 30000
+    }
+  ],
+  "social_links": {
+    "shopee": "https://shopee.co.id/halucemilaninstan",
+    "tokopedia": "https://www.tokopedia.com/halu-cemilan-instan",
+    "tiktok": "https://www.tiktok.com/@halucemilaninstan",
+    "instagram": "https://www.instagram.com/halucemilaninstan/"
+  },
+  "opening_hours": "09.00–21.00",
+  "faqs": [
+    [
+      "Bagaimana cara membeli cemilan Halu?",
+      "Pilih cemilan dan variannya di website, isi data pengiriman, lalu kirim pesanan lewat WhatsApp. Admin Halu akan mengonfirmasi dan memproses pesananmu."
+    ],
+    [
+      "Ada ukuran dan rasa apa saja?",
+      "Setiap produk punya pilihan ukuran (misalnya 250 g, 500 g, atau 1 kg) dan rasa yang berbeda. Lihat detailnya di kartu produk atau di dialog pilihan varian."
+    ],
+    [
+      "Berapa ongkos kirim dan waktu pengiriman?",
+      "Ongkir dihitung sesuai alamat tujuan dan dikonfirmasi admin lewat WhatsApp. Kurir lokal untuk Bandung, ekspedisi ke luar kota."
+    ],
+    [
+      "Di mana saya bisa melihat komposisi dan izin edar?",
+      "Tanyakan lewat WhatsApp, admin akan membantu memberikan informasi komposisi dan izin edar produk."
+    ],
+    [
+      "Apakah bisa membeli dalam jumlah banyak?",
+      "Bisa. Untuk pembelian dalam jumlah besar atau pesanan acara, hubungi admin lewat WhatsApp."
+    ]
+  ]
+}

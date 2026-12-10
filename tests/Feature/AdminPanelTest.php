@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Livewire\Admin\Catalog;
+use App\Livewire\Admin\MenuCategories;
+use App\Livewire\Admin\MenuForm;
+use App\Livewire\Admin\MenuList;
 use App\Livewire\Admin\Setup;
 use App\Livewire\Admin\StaffAccounts;
+use App\Livewire\Admin\StoreProfile;
 use App\Livewire\Admin\StoreSettings;
 use App\Models\Admin;
 use App\Models\Category;
@@ -81,13 +84,13 @@ class AdminPanelTest extends TestCase
     {
         $this->actingAs(Admin::factory()->create(), 'admin');
 
-        $this->get(route('admin.menu'))->assertOk()->assertSeeLivewire(Catalog::class)->assertDontSee('Identitas &amp; tampilan', false);
+        $this->get(route('admin.menu'))->assertOk()->assertSeeLivewire(MenuList::class)->assertDontSee('Identitas &amp; tampilan', false);
 
-        foreach (['setup', 'profil', 'tampilan', 'pengaturan', 'seo', 'promo', 'akun-admin'] as $section) {
+        foreach (['setup', 'profil', 'tampilan', 'pengaturan', 'promo', 'akun-admin'] as $section) {
             $this->get(route('admin.'.$section))->assertForbidden();
         }
 
-        Livewire::test(StoreSettings::class, ['section' => 'profil'])->assertForbidden();
+        Livewire::test(StoreProfile::class)->assertForbidden();
     }
 
     public function test_owner_staff_reset_revokes_the_previous_session_and_keeps_an_audit_record(): void
@@ -118,12 +121,11 @@ class AdminPanelTest extends TestCase
 
         Livewire::test(Setup::class)->call('publish')->assertHasErrors('publish');
 
-        Livewire::test(StoreSettings::class, ['section' => 'profil'])
+        Livewire::test(StoreProfile::class)
             ->set('fields.name', 'Toko Contoh')
             ->set('fields.description', 'Cerita toko')
             ->call('save')
-            ->assertHasNoErrors()
-            ->assertRedirect(route('admin.profil'));
+            ->assertHasNoErrors();
 
         Livewire::test(StoreSettings::class, ['section' => 'pengaturan'])
             ->set('fields.whatsapp_number', '0812 3456 7890')
@@ -141,10 +143,10 @@ class AdminPanelTest extends TestCase
 
         Livewire::test(Setup::class)->call('publish')->assertHasErrors('publish');
 
-        Livewire::test(Catalog::class)->set('category.name', 'Basreng')->call('saveCategory')->assertHasNoErrors();
+        Livewire::test(MenuCategories::class)->set('category.name', 'Basreng')->call('saveCategory')->assertHasNoErrors();
         $category = Category::query()->sole();
 
-        Livewire::test(Catalog::class)
+        Livewire::test(MenuForm::class)
             ->set('item.category_id', $category->id)
             ->set('item.name', 'Basreng Pedas')
             ->set('item.price', 12000)
@@ -158,7 +160,7 @@ class AdminPanelTest extends TestCase
 
         $this->assertDatabaseHas('store_settings', ['id' => StoreSetting::SINGLETON_ID, 'is_published' => true, 'whatsapp_number' => '6281234567890']);
         $this->get(route('home'))->assertOk()->assertSee('Toko Contoh')->assertSee('Basreng Pedas')
-            ->assertSee('--store-primary: #004080')->assertSee('--store-accent: #F09000')->assertSee('bg-amber-50/40');
+            ->assertSee('--store-primary: #004080')->assertSee('--store-accent: #F09000');
         $this->get(route('store.privacy'))->assertOk()->assertSee('Kebijakan privasi toko.');
         $this->get(route('store.catalog'))->assertOk()->assertSee('Basreng Pedas');
         $this->get(route('store.category', $category->slug))->assertOk()->assertSee('Basreng Pedas');
@@ -178,7 +180,7 @@ class AdminPanelTest extends TestCase
         $drinks->menuItems()->create(['name' => 'Menu Rahasia', 'slug' => 'menu-rahasia', 'price' => 5000, 'weight_grams' => 200, 'is_visible' => false]);
 
         $this->get(route('store.catalog'))->assertOk()
-            ->assertSeeInOrder(['>Minuman</h2>', 'Es Teh', '>Camilan</h2>', 'Basreng Pedas'], false)
+            ->assertSeeInOrder(['Es Teh', 'Basreng Pedas'], false)
             ->assertDontSee('Menu Rahasia');
 
         $this->get(route('store.catalog', ['cari' => 'Basreng']))->assertOk()
@@ -201,11 +203,11 @@ class AdminPanelTest extends TestCase
             'weight_grams' => 80,
         ]);
 
-        Livewire::test(Catalog::class)->call('toggleAvailability', $item->id)->assertHasNoErrors();
+        Livewire::test(MenuList::class)->call('toggleAvailability', $item->id)->assertHasNoErrors();
         $this->get(route('store.item', $item->slug))->assertOk()->assertSee('Habis');
 
-        Livewire::test(Catalog::class)->call('archiveCategory', $category->id)->assertHasErrors('archive');
-        Livewire::test(Catalog::class)->call('archiveItem', $item->id)->assertHasNoErrors();
+        Livewire::test(MenuCategories::class)->call('archiveCategory', $category->id)->assertHasErrors('archive');
+        Livewire::test(MenuList::class)->call('archiveItem', $item->id)->assertHasNoErrors();
 
         $this->assertSoftDeleted($item);
         $this->get(route('store.item', $item->slug))->assertNotFound();

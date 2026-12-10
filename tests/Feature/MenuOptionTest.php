@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Livewire\Admin\Catalog;
+use App\Livewire\Admin\MenuForm;
 use App\Models\Admin;
 use App\Models\Category;
 use App\Models\MenuItem;
@@ -29,7 +29,7 @@ class MenuOptionTest extends TestCase
 
     private function form()
     {
-        return Livewire::test(Catalog::class)
+        return Livewire::test(MenuForm::class)
             ->set('item.category_id', $this->category->id)
             ->set('item.name', 'Basreng Pedas')
             ->set('item.price', 12000)
@@ -86,8 +86,7 @@ class MenuOptionTest extends TestCase
     {
         $menu = $this->menuWithOptions();
 
-        Livewire::test(Catalog::class)
-            ->call('editItem', $menu->id)
+        Livewire::test(MenuForm::class, ['menuItemId' => $menu->id])
             ->assertSet('groups.0.name', 'Level pedas')
             ->assertSet('groups.0.is_required', true)
             ->assertSet('groups.0.options.1.name', 'Level 3')
@@ -100,8 +99,7 @@ class MenuOptionTest extends TestCase
         $group = $menu->optionGroups()->sole();
         [$original, $level3] = $group->options->all();
 
-        Livewire::test(Catalog::class)
-            ->call('editItem', $menu->id)
+        Livewire::test(MenuForm::class, ['menuItemId' => $menu->id])
             ->set('groups.0.options.1.name', 'Level 3 (pedas banget)')
             ->call('removeOption', 0, 0)
             ->call('addOption', 0)
@@ -120,7 +118,7 @@ class MenuOptionTest extends TestCase
     {
         $menu = $this->menuWithOptions();
 
-        Livewire::test(Catalog::class)->call('editItem', $menu->id)->call('removeGroup', 0)->call('saveItem')->assertHasNoErrors();
+        Livewire::test(MenuForm::class, ['menuItemId' => $menu->id])->call('removeGroup', 0)->call('saveItem')->assertHasNoErrors();
 
         $this->assertDatabaseCount('menu_option_groups', 0);
         $this->assertDatabaseCount('menu_options', 0);
@@ -147,8 +145,7 @@ class MenuOptionTest extends TestCase
         $foreignGroup = $other->optionGroups()->sole();
         $mine = $this->category->menuItems()->create(['name' => 'Seblak', 'slug' => 'seblak', 'price' => 15000, 'weight_grams' => 200]);
 
-        Livewire::test(Catalog::class)
-            ->call('editItem', $mine->id)
+        Livewire::test(MenuForm::class, ['menuItemId' => $mine->id])
             ->set('groups', [['id' => $foreignGroup->id, 'name' => 'Dibajak', 'is_required' => false, 'options' => [['id' => null, 'name' => 'X', 'extra_price' => 0, 'extra_weight_grams' => 0]]]])
             ->call('saveItem')
             ->assertHasNoErrors();
@@ -166,17 +163,10 @@ class MenuOptionTest extends TestCase
 
         $this->assertNotEmpty($before);
 
-        Livewire::test(Catalog::class)->call('editItem', $menu->id)->call('saveItem')->assertHasNoErrors();
+        Livewire::test(MenuForm::class, ['menuItemId' => $menu->id])->call('saveItem')->assertHasNoErrors();
 
         $after = MenuOption::query()->whereIn('menu_option_group_id', $menu->optionGroups()->pluck('id'))->pluck('id')->all();
         $this->assertEqualsCanonicalizing($before, $after);
         $this->assertSame(2, MenuOptionGroup::query()->where('menu_item_id', $menu->id)->count());
-    }
-
-    public function test_cancelling_the_form_clears_the_groups(): void
-    {
-        $menu = $this->menuWithOptions();
-
-        Livewire::test(Catalog::class)->call('editItem', $menu->id)->assertCount('groups', 1)->call('cancelItem')->assertSet('groups', []);
     }
 }

@@ -2,9 +2,14 @@
 
 namespace Tests\Feature;
 
-use App\Livewire\Admin\Catalog;
+use App\Livewire\Admin\MenuCategories;
+use App\Livewire\Admin\MenuDetail;
+use App\Livewire\Admin\MenuForm;
+use App\Livewire\Admin\MenuList;
 use App\Livewire\Admin\Setup;
 use App\Livewire\Admin\StaffAccounts;
+use App\Livewire\Admin\StoreContent;
+use App\Livewire\Admin\StoreProfile;
 use App\Livewire\Admin\StoreSettings;
 use App\Models\Admin;
 use App\Models\Category;
@@ -16,15 +21,15 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * Matriks akses dashboard (BR-34): Staf dan Pemilik sama-sama mengelola menu, kategori, slug, meta SEO,
- * foto, varian, label, unggulan, dan urutan. Bagian toko (setup, profil, tampilan, pengaturan, SEO toko,
+ * Matriks akses dashboard (BR-34): Staf dan Pemilik sama-sama mengelola menu, kategori, slug,
+ * foto, varian, label, unggulan, dan urutan. Bagian toko (setup, profil, tampilan, pengaturan,
  * promo, akun admin) hanya untuk Pemilik.
  */
 class AdminAccessTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
-    private const array OWNER_ONLY = ['setup', 'promo', 'profil', 'tampilan', 'pengaturan', 'seo', 'akun-admin'];
+    private const array OWNER_ONLY = ['setup', 'promo', 'profil', 'tampilan', 'pengaturan', 'akun-admin'];
 
     private const array SHARED = ['pesanan', 'menu', 'pelanggan', 'banner', 'statistik'];
 
@@ -53,21 +58,18 @@ class AdminAccessTest extends TestCase
     {
         $this->loginAs($role);
 
-        Livewire::test(Catalog::class)
+        Livewire::test(MenuCategories::class)
             ->set('category.name', 'Basreng')
-            ->set('category.meta_title', 'Basreng Bandung')
             ->call('saveCategory')
             ->assertHasNoErrors();
         $category = Category::query()->sole();
-        $this->assertSame('Basreng Bandung', $category->meta_title);
 
-        Livewire::test(Catalog::class)
+        Livewire::test(MenuForm::class)
             ->set('item.category_id', $category->id)
             ->set('item.name', 'Basreng Pedas')
             ->set('item.slug', 'basreng-pedas')
             ->set('item.price', 12000)
             ->set('item.weight_grams', 100)
-            ->set('item.meta_title', 'Basreng Pedas Bandung')
             ->set('item.labels', ['Pedas'])
             ->set('item.is_featured', true)
             ->call('addGroup')
@@ -77,28 +79,28 @@ class AdminAccessTest extends TestCase
             ->assertHasNoErrors();
 
         $menu = MenuItem::query()->sole();
-        $this->assertSame('Basreng Pedas Bandung', $menu->meta_title);
         $this->assertSame(['Pedas'], $menu->labels);
         $this->assertTrue($menu->is_featured);
         $this->assertSame(1, $menu->optionGroups()->count());
 
-        Livewire::test(Catalog::class)
-            ->call('editItem', $menu->id)
+        Livewire::test(MenuForm::class, ['menuItemId' => $menu->id])
             ->set('item.slug', 'basreng-super-pedas')
             ->call('saveItem')
             ->assertHasNoErrors();
         $this->assertDatabaseHas('redirects', ['old_path' => '/menu/basreng-pedas', 'new_path' => '/menu/basreng-super-pedas', 'status_code' => 301]);
 
-        Livewire::test(Catalog::class)
+        Livewire::test(MenuList::class)
             ->call('toggleFeatured', $menu->id)
             ->call('toggleAvailability', $menu->id)
+            ->call('toggleVisibility', $menu->id)
             ->call('sortItem', $menu->id, 0)
-            ->call('sortCategory', $category->id, 0)
             ->assertHasNoErrors();
+        Livewire::test(MenuCategories::class)->call('sortCategory', $category->id, 0)->assertHasNoErrors();
+        Livewire::test(MenuDetail::class, ['menuItemId' => $menu->id])->call('toggleVisibility', $menu->id)->assertHasNoErrors();
         $this->assertFalse($menu->refresh()->is_featured);
         $this->assertFalse($menu->is_available);
 
-        Livewire::test(Catalog::class)->call('archiveItem', $menu->id)->assertHasNoErrors();
+        Livewire::test(MenuList::class)->call('archiveItem', $menu->id)->assertHasNoErrors();
         $this->assertSoftDeleted($menu);
     }
 
@@ -111,7 +113,7 @@ class AdminAccessTest extends TestCase
             $this->get(route('admin.'.$section))->assertOk();
         }
 
-        $this->get(route('admin.menu'))->assertSeeLivewire(Catalog::class);
+        $this->get(route('admin.menu'))->assertSeeLivewire(MenuList::class);
     }
 
     public function test_staff_is_blocked_from_every_owner_section_and_does_not_see_them_in_the_sidebar(): void
@@ -145,7 +147,10 @@ class AdminAccessTest extends TestCase
         Livewire::test(Setup::class)->assertForbidden();
         Livewire::test(StaffAccounts::class)->assertForbidden();
 
-        foreach (['profil', 'tampilan', 'pengaturan', 'seo'] as $section) {
+        Livewire::test(StoreProfile::class)->assertForbidden();
+        Livewire::test(StoreContent::class)->assertForbidden();
+
+        foreach (['tampilan', 'pengaturan'] as $section) {
             Livewire::test(StoreSettings::class, ['section' => $section])->assertForbidden();
         }
     }
@@ -156,7 +161,9 @@ class AdminAccessTest extends TestCase
 
         Livewire::test(Setup::class)->assertOk();
         Livewire::test(StaffAccounts::class)->assertOk();
-        Livewire::test(StoreSettings::class, ['section' => 'profil'])->assertOk();
+        Livewire::test(StoreProfile::class)->assertOk();
+        Livewire::test(StoreContent::class)->assertOk();
+        Livewire::test(StoreSettings::class, ['section' => 'pengaturan'])->assertOk();
     }
 
     public function test_inactive_admin_is_sent_back_to_login_and_loses_owner_rights(): void

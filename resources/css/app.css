@@ -3,6 +3,10 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
+x-cloak {
+    display: none !important;
+}
+
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
     --color-background: oklch(1 0 0);
@@ -53,4 +57,80 @@
     --color-accent: var(--store-accent);
     --color-accent-fg: var(--store-on-accent);
     --font-sans: var(--store-font, 'Instrument Sans', ui-sans-serif, system-ui, sans-serif);
+    --font-heading: var(--store-heading-font, Georgia, 'Times New Roman', serif);
+    --color-cream: #fffaf3;
+    --color-ink: #32241e;
+}
+
+/*
+ * Design system Halu untuk storefront (Figma "Halu Design System"). Dibatasi ke
+ * .store-theme di <body> layout toko supaya halaman admin tidak ikut berubah.
+ */
+@layer base {
+    .store-theme {
+        --color-foreground: #32241e;
+        --color-card-foreground: #32241e;
+        --color-muted-foreground: #765e50;
+        --color-border: #ecdfcc;
+    }
+
+    .store-theme :is(h1, h2, h3) {
+        font-family: var(--font-heading);
+        letter-spacing: -0.01em;
+    }
+}
+
+@layer components {
+    .store-btn {
+        @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2;
+    }
+
+    .store-btn-primary {
+        @apply bg-brand text-brand-fg hover:brightness-90;
+    }
+
+    .store-btn-outline {
+        @apply border border-brand bg-white/60 text-brand hover:bg-brand/10;
+    }
+
+    .store-btn-light {
+        @apply bg-cream text-ink hover:bg-white;
+    }
+
+    .store-input {
+        @apply min-h-11 w-full rounded-xl border border-border bg-white px-3 py-2 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 disabled:bg-zinc-100 disabled:text-muted-foreground;
+    }
+
+    .store-label {
+        @apply grid gap-1.5 text-sm font-semibold;
+    }
+
+    .store-error {
+        @apply text-sm font-medium text-brand;
+    }
+
+    .store-eyebrow {
+        @apply inline-flex items-center gap-2 text-xs font-bold tracking-widest text-brand uppercase;
+    }
+
+    .store-eyebrow::before {
+        content: '';
+        @apply size-2 rounded-full bg-accent;
+    }
+
+    .store-marquee {
+        animation: store-marquee 32s linear infinite;
+    }
+}
+
+@keyframes store-marquee {
+    to {
+        transform: translateX(-50%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .store-marquee {
+        animation: none;
+    }
 }
