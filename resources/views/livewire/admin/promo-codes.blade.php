@@ -1,6 +1,6 @@
 <div class="grid min-w-0 gap-5">
     <div class="flex flex-wrap items-start justify-between gap-3">
-        <div><h1 class="text-2xl font-semibold tracking-tight">Kode promo</h1><p class="mt-1 text-sm text-muted-foreground">Kode potongan yang dimasukkan pembeli saat checkout.</p></div>
+        <div><h1 class="text-2xl font-semibold tracking-tight">Kode promo</h1><p class="mt-1 text-sm text-muted-foreground">Kode potongan yang dimasukkan pelanggan saat checkout.</p></div>
         <div class="flex flex-wrap gap-2">
             <button type="button" wire:click="showActiveCodes" class="admin-button admin-button-outline">Lihat semua Kode Promo Aktif</button>
             <a href="{{ route('admin.promo-codes.create') }}" class="admin-button admin-button-primary">Tambah kode promo</a>

@@ -10,7 +10,7 @@
                 <p class="text-sm text-muted-foreground">{{ $order->created_at->timezone(config('app.timezone'))->format('d/m/Y H:i') }}</p>
             </div>
             @if ($whatsappUrl)
-                <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener noreferrer" class="admin-button admin-button-primary">Buka chat WhatsApp pembeli</a>
+                <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener noreferrer" class="admin-button admin-button-primary">Buka chat WhatsApp pelanggan</a>
             @endif
         </div>
     </div>
@@ -19,7 +19,7 @@
     @endif
 
     <div class="grid items-start gap-5 lg:grid-cols-2">
-        <x-admin.card title="Pembeli dan pengiriman">
+        <x-admin.card title="Pelanggan dan pengiriman">
             <dl class="grid gap-3 text-sm">
                 <div><dt class="text-muted-foreground">Nama</dt><dd class="break-words">{{ $order->customer_name }}</dd></div>
                 <div><dt class="text-muted-foreground">Nomor WhatsApp</dt><dd>{{ $order->customer_phone ?: 'Nomor tidak tersedia' }}</dd></div>

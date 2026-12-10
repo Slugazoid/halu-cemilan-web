@@ -41,7 +41,7 @@ class OrderDemoSeeder extends Seeder
                 $order = Order::factory()->create([
                     'code' => $code,
                     'idempotency_key' => $key,
-                    'customer_name' => 'Pembeli Contoh '.($index + 1),
+                    'customer_name' => 'Pelanggan Contoh '.($index + 1),
                     'customer_phone' => '628120000'.str_pad((string) ($index + 1), 4, '0', STR_PAD_LEFT),
                     'status' => $status,
                     'status_changed_at' => $status === OrderStatus::Ordered ? null : now()->subHours($index),

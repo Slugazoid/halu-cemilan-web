@@ -105,7 +105,7 @@
                             </label>
                         </th>
                         <th scope="col" class="px-4 py-3.5 font-medium">Pesanan</th>
-                        <th scope="col" class="px-4 py-3.5 font-medium">Pembeli</th>
+                        <th scope="col" class="px-4 py-3.5 font-medium">Pelanggan</th>
                         <th scope="col" class="px-4 py-3.5 font-medium">Tanggal</th>
                         <th scope="col" class="px-4 py-3.5 text-right font-medium">Item</th>
                         <th scope="col" class="px-4 py-3.5 text-right font-medium">Total estimasi</th>
