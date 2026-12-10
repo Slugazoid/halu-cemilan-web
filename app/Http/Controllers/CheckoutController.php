@@ -21,6 +21,19 @@ class CheckoutController extends Controller
 {
     public function __construct(private CheckoutService $checkout) {}
 
+    /** Langkah 1 (Figma: "Detail pesanan"): isi keranjang, ringkasan, dan kode promo. */
+    public function cart(): View
+    {
+        $store = $this->storeSetting();
+
+        return view('store.cart', [
+            'store' => $store,
+            'seo' => SeoMeta::page($store, 'Detail pesanan'),
+            'noindex' => true,
+        ]);
+    }
+
+    /** Langkah 2 (Figma: "Alamat kirim"). */
     public function show(): View
     {
         $store = $this->storeSetting();
@@ -112,11 +125,13 @@ class CheckoutController extends Controller
     {
         $store = $this->storeSetting();
         $order->load('items');
+        $whatsapp = blank($store->whatsapp_number) ? null : OrderWhatsAppMessage::for($order, $store);
 
         return view('store.sent', [
             'store' => $store,
             'order' => $order,
-            'whatsappUrl' => blank($store->whatsapp_number) ? null : OrderWhatsAppMessage::for($order, $store)['url'],
+            'whatsappUrl' => $whatsapp['url'] ?? null,
+            'whatsappText' => $whatsapp['text'] ?? null,
             'seo' => SeoMeta::page($store, 'Pesanan siap'),
             'noindex' => true,
         ]);
@@ -145,6 +160,7 @@ class CheckoutController extends Controller
                 'photo_url' => $line['photo_url'],
                 'menu_weight_grams' => $line['menu_weight_grams'],
                 'options' => $line['options'],
+                'base_price' => $line['base_price'],
                 'unit_price' => $line['unit_price'],
                 'options_extra' => $line['options_extra'],
                 'unit_total' => $line['unit_total'],
@@ -153,6 +169,8 @@ class CheckoutController extends Controller
                 'line_total' => $line['line_total'],
                 'weight_grams' => $line['weight_grams'],
             ], $review['lines']),
+            'gross_subtotal' => $review['gross_subtotal'],
+            'product_discount' => $review['product_discount'],
             'subtotal' => $review['subtotal'],
             'promo' => $review['promo'],
             'total_estimate' => $review['total_estimate'],

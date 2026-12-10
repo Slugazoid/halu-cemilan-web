@@ -1,5 +1,5 @@
 /*
- * Keranjang melayang, dialog varian/detail produk, dan checkout storefront (tanpa akun).
+ * Keranjang melayang, dialog varian/detail produk, serta halaman Detail pesanan dan Alamat kirim (tanpa akun).
  * Format keranjang di localStorage "halu_cart": lihat docs/05-kontrak-checkout.md.
  * Harga di browser hanya untuk tampilan; server menghitung ulang semuanya.
  */
@@ -81,6 +81,23 @@ const cart = {
     remove(index) {
         const data = cart.read();
         data.items.splice(index, 1);
+        cart.write(data);
+    },
+    /** Kembalikan item yang baru dihapus ke posisinya (tombol "Urungkan"). */
+    insert(index, item) {
+        const data = cart.read();
+        data.items.splice(Math.min(index, data.items.length), 0, item);
+        cart.write(data);
+    },
+    /** Ganti item (Ubah varian / catatan); bila hasilnya sama dengan item lain, jumlahnya digabung. */
+    replaceAt(index, item) {
+        const data = cart.read();
+        item.notes = (item.notes ?? '').trim() || null;
+        data.items.splice(index, 1);
+        const key = cart.key({ ...item, notes: item.notes ?? '' });
+        const same = data.items.find((row) => cart.key({ ...row, notes: row.notes ?? '' }) === key);
+        if (same) same.quantity = Math.min(MAX_QTY, same.quantity + item.quantity);
+        else data.items.splice(index, 0, item);
         cart.write(data);
     },
     clear: () => cart.write(emptyCart()),
@@ -265,8 +282,9 @@ function promoText(menu) {
     return text;
 }
 
-function renderPicker(mode, dialog, form, menu) {
-    let quantity = 1;
+function renderPicker(mode, dialog, form, menu, edit = null) {
+    let quantity = edit ? edit.item.quantity : 1;
+    const chosenIds = new Set(edit ? edit.item.options.map((o) => o.option_id) : []);
     const detail = mode === 'detail';
     const groupName = (group) => (SIZE_GROUP.test(group.name) ? 'berat' : group.name.toLowerCase());
     const inputName = (group) => `group-${group.id}`;
@@ -300,7 +318,7 @@ function renderPicker(mode, dialog, form, menu) {
         qtyNode.textContent = quantity;
         minus.disabled = quantity <= 1;
         plus.disabled = quantity >= MAX_QTY;
-        buyLabel.textContent = `Tambah · ${rupiah(unit * quantity)}`;
+        buyLabel.textContent = `${edit ? 'Simpan' : 'Tambah'} · ${rupiah(unit * quantity)}`;
         errorNode.hidden = true;
         // Harga kecil pada chip ukuran mengikuti harga satuan terkini.
         $$('[data-chip-price]', form).forEach((node) => (node.textContent = rupiah(menu.unit_price + Number(node.dataset.chipPrice))));
@@ -325,12 +343,12 @@ function renderPicker(mode, dialog, form, menu) {
         return h('fieldset', { class: 'vgroup' },
             h('legend', { text: `Pilih ${groupName(group)}` }),
             h('div', { class: 'vchips' },
-                group.is_required ? null : chip(group, null, true),
-                ...group.options.map((option, index) => chip(group, option, group.is_required && sizeFirst && index === 0))));
+                group.is_required ? null : chip(group, null, edit ? !group.options.some((o) => chosenIds.has(o.id)) : true),
+                ...group.options.map((option, index) => chip(group, option, edit ? chosenIds.has(option.id) : group.is_required && sizeFirst && index === 0))));
     });
 
     const noteId = `vNote-${mode}`;
-    const note = h('input', { id: noteId, type: 'text', maxlength: '100', placeholder: 'Contoh: dibungkus terpisah', autocomplete: 'off' });
+    const note = h('input', { id: noteId, type: 'text', maxlength: '100', placeholder: 'Contoh: dibungkus terpisah', autocomplete: 'off', value: edit?.item.notes ?? '' });
     const noteField = h('div', { class: 'vnote-field' },
         h('label', { for: noteId }, 'Catatan untuk admin ', h('span', { class: 'vopt', text: '(opsional)' })),
         note);
@@ -376,15 +394,18 @@ function renderPicker(mode, dialog, form, menu) {
             return;
         }
         dialog.close();
-        addToCart({
+        const item = {
             menu_id: menu.id, name: menu.name, slug: menu.slug, photo_url: menu.photo_url, base_price: menu.base_price, unit_price: menu.unit_price, weight_grams: menu.weight_grams,
             options: picks().map(({ group, option }) => ({ group_id: group.id, group_name: group.name, option_id: option.id, name: option.name, extra_price: option.extra_price, extra_weight_grams: option.extra_weight_grams })),
             notes: note.value, quantity,
-        });
+        };
+        if (edit) cart.replaceAt(edit.index, item);
+        else addToCart(item);
     };
 }
 
-async function openPicker(mode, menuId, fallbackUrl) {
+/** `edit` = { index, item } untuk mengubah item yang sudah ada di keranjang (halaman Detail pesanan). */
+async function openPicker(mode, menuId, fallbackUrl, edit = null) {
     const dialog = $(mode === 'detail' ? '[data-detail-dialog]' : '[data-variant-dialog]');
     const form = $('form', dialog);
     form.className = mode === 'detail' ? 'product-detail' : 'variant-body';
@@ -395,7 +416,7 @@ async function openPicker(mode, menuId, fallbackUrl) {
     try {
         const response = await fetch(config.urls.menuOptions.replace('__ID__', menuId), { headers: { Accept: 'application/json' } });
         if (!response.ok) throw new Error();
-        renderPicker(mode, dialog, form, await response.json());
+        renderPicker(mode, dialog, form, await response.json(), edit);
     } catch {
         form.replaceChildren(h('div', { class: mode === 'detail' ? 'detail-copy' : '' },
             h('p', { class: 'err', role: 'alert', text: 'Pilihan menu tidak dapat dimuat.' }),
@@ -439,11 +460,38 @@ function rememberSource() {
     } catch { /* abaikan */ }
 }
 
-/* ---------- Halaman checkout ---------- */
+/* ---------- Ringkasan & kode promo (dipakai langkah 1 Detail pesanan dan langkah 2 Alamat kirim) ---------- */
+
+// Kode yang dipilih lewat halaman Promo atau kolom kode promo; bertahan sampai pesanan dibuat.
+const PROMO_KEY = 'halu_promo_code';
+const promoStore = {
+    get() {
+        try {
+            return localStorage.getItem(PROMO_KEY) ?? '';
+        } catch {
+            return '';
+        }
+    },
+    set(code) {
+        try {
+            if (code) localStorage.setItem(PROMO_KEY, code);
+            else localStorage.removeItem(PROMO_KEY);
+        } catch {
+            /* penyimpanan browser tidak tersedia: abaikan */
+        }
+    },
+};
+
+const csrfToken = () => $('meta[name="csrf-token"]')?.content ?? '';
+const postJson = (url, body) => fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken() },
+    body: JSON.stringify(body),
+});
 
 function toCartItem(line, bases = new Map()) {
     return {
-        menu_id: line.menu_id, name: line.name, slug: line.slug, photo_url: line.photo_url, base_price: bases.get(line.menu_id) ?? null, unit_price: line.unit_price, weight_grams: line.menu_weight_grams,
+        menu_id: line.menu_id, name: line.name, slug: line.slug, photo_url: line.photo_url, base_price: bases.get(line.menu_id) ?? line.base_price ?? null, unit_price: line.unit_price, weight_grams: line.menu_weight_grams,
         options: line.options, notes: line.notes, quantity: line.quantity,
     };
 }
@@ -455,24 +503,208 @@ function toRequestItems(data) {
     }));
 }
 
-function initCheckout() {
-    const root = $('[data-checkout-root]');
+/** Samakan keranjang di browser dengan hasil hitung server. */
+function syncCart(review) {
+    const bases = new Map(cart.read().items.map((item) => [item.menu_id, item.base_price]));
+    cart.write({ version: 1, items: review.lines.map((line) => toCartItem(line, bases)) });
+}
+
+const lineSummary = (line) => itemSummary({ weight_grams: line.menu_weight_grams, options: line.options });
+
+/** Baris ringkasan (Subtotal, Diskon produk, Kode, Ongkir, Total, Kamu hemat) dari hasil hitung server. */
+function summaryRows(review, { promoError = true } = {}) {
+    const promo = review.promo;
+    const saved = review.product_discount + (promo.valid ? promo.discount : 0);
+    const count = review.lines.reduce((sum, line) => sum + line.quantity, 0);
+    const row = (label, value, kind = '') => h('div', { class: `total ${kind}`.trim() }, h('span', { text: label }), h('span', { text: value }));
+
+    return [
+        row(`Subtotal (${count} item)`, rupiah(review.gross_subtotal)),
+        review.product_discount > 0 ? row('Diskon produk', `−${rupiah(review.product_discount)}`, 'save') : null,
+        promo.code && promo.valid ? row(`Kode ${promo.code}`, `−${rupiah(promo.discount)}`, 'save') : null,
+        promo.code && !promo.valid && promo.shortfall != null ? row(`Kode ${promo.code} belum berlaku`, `tambah ${rupiah(promo.shortfall)}`, 'warn') : null,
+        row('Ongkir', 'Dihitung admin', 'muted'),
+        h('div', { class: 'total grand' }, h('b', { text: 'Total' }), h('b', { text: rupiah(review.total_estimate) })),
+        saved > 0 ? h('p', { class: 'saved', text: `Kamu hemat ${rupiah(saved)} ✳` }) : null,
+        promoError && promo.code && !promo.valid && promo.shortfall == null && promo.reason ? h('p', { class: 'err', text: `Kode ${promo.code}: ${promo.reason}` }) : null,
+    ].filter(Boolean);
+}
+
+/* ---------- Langkah 1: Detail pesanan (/keranjang) ---------- */
+
+function initCartPage() {
+    const root = $('[data-cart-page]');
     if (!root) return;
 
-    const form = $('[data-checkout-form]', root);
-    const summary = $('[data-checkout-summary]', root);
-    const submit = $('[data-checkout-submit]', root);
-    const alertBox = $('[data-checkout-alert]', root);
-    const approvalBox = $('[data-checkout-approval]', root);
-    const promoInput = form.elements.promo_code;
-    // Kode yang dipilih lewat tombol "Pakai" di halaman Promo.
-    try {
-        const savedCode = localStorage.getItem('halu_promo_code');
-        if (savedCode && !promoInput.value) promoInput.value = savedCode;
-        localStorage.removeItem('halu_promo_code');
-    } catch {
-        /* penyimpanan browser tidak tersedia: abaikan */
+    const wrap = $('[data-cart-wrap]', root);
+    const emptyBox = $('[data-cart-empty]', root);
+    const linesNode = $('[data-cart-lines]', root);
+    const countNode = $('[data-cart-n]', root);
+    const rowsNode = $('[data-cart-rows]', root);
+    const statusNode = $('[data-cart-status]', root);
+    const alertNode = $('[data-cart-alert]', root);
+    const promoInput = $('[data-promo-input]', root);
+    const promoMessage = $('[data-promo-message]', root);
+    const promoList = $('[data-promo-list]', root);
+    let undo = null;
+    let requestId = 0;
+    let timer = null;
+
+    const setStatus = (...content) => {
+        statusNode.hidden = content.length === 0;
+        statusNode.replaceChildren(...content);
+    };
+
+    function lineRow(item, index) {
+        const qty = item.quantity;
+        const unit = cart.unitTotal(item);
+        const extras = item.options.reduce((sum, o) => sum + o.extra_price, 0);
+        const was = item.base_price && item.base_price + extras > unit ? item.base_price + extras : null;
+        const percent = was ? Math.round((1 - unit / was) * 100) : 0;
+        const step = (symbol, label, onClick, disabled) => h('button', { type: 'button', 'aria-label': label, disabled, onclick: onClick, text: symbol });
+
+        return h('li', { class: 'line' },
+            h('button', { type: 'button', class: 'limg sk-img ready', 'aria-label': `Lihat ${item.name}`, onclick: () => openPicker('detail', item.menu_id, null) },
+                h('img', { src: photoOf(item.photo_url), alt: '' })),
+            h('div', { class: 'linfo' },
+                h('b', { text: item.name }),
+                h('span', { class: 'lvar', text: itemSummary(item) }),
+                item.notes ? h('span', { class: 'lnote', text: `Catatan: ${item.notes}` }) : null,
+                h('span', { class: 'lunit' }, `${rupiah(unit)} / pcs`, was ? ' ' : null, was ? h('s', { text: rupiah(was) }) : null, was && percent > 0 ? ` · promo −${percent}%` : null),
+                h('button', { class: 'ledit', type: 'button', onclick: () => openPicker('variant', item.menu_id, null, { index, item }), text: 'Ubah varian / catatan' })),
+            h('div', { class: 'lact' },
+                h('b', { class: 'lsub' }, rupiah(unit * qty), was ? h('s', { class: 'was', style: 'display:block;text-align:right', text: rupiah(was * qty) }) : null),
+                h('div', { class: 'stepper', role: 'group', 'aria-label': `Jumlah ${item.name}` },
+                    step('−', 'Kurangi', () => cart.update(index, { quantity: qty - 1 }), qty <= 1),
+                    h('output', { text: qty }),
+                    step('+', 'Tambah', () => cart.update(index, { quantity: qty + 1 }), qty >= MAX_QTY)),
+                h('button', { class: 'lrm', type: 'button', text: 'Hapus', onclick: () => remove(index) })));
     }
+
+    function remove(index) {
+        const item = cart.read().items[index];
+        if (!item) return;
+        undo = { item, index };
+        cart.remove(index);
+        setStatus(`${item.name} dihapus. `, h('button', {
+            type: 'button',
+            text: 'Urungkan',
+            onclick: () => {
+                if (!undo) return;
+                cart.insert(undo.index, undo.item);
+                undo = null;
+                setStatus();
+            },
+        }));
+    }
+
+    function renderLines() {
+        const data = cart.read();
+        const hasItems = data.items.length > 0;
+        wrap.hidden = !hasItems;
+        emptyBox.hidden = hasItems;
+        countNode.textContent = `${cart.count(data)} item`;
+        linesNode.replaceChildren(...data.items.map(lineRow));
+    }
+
+    function renderPromo(result) {
+        const promo = result.promo;
+        promoList.replaceChildren();
+        promoMessage.className = 'pc-msg';
+        promoMessage.textContent = '';
+        if (!promo.code) return;
+
+        const removeButton = h('button', {
+            type: 'button', 'aria-label': `Hapus kode ${promo.code}`, text: '×',
+            onclick: async () => {
+                promoStore.set('');
+                await runReview({ announce: false });
+                promoMessage.textContent = 'Kode promo dihapus.';
+            },
+        });
+        if (promo.valid) {
+            promoList.append(h('div', { class: 'pc-applied' }, h('span', {}, h('b', { text: promo.code }), ` dipakai · hemat ${rupiah(promo.discount)}`), removeButton));
+        } else if (promo.shortfall != null) {
+            promoList.append(h('div', { class: 'pc-applied warn' }, h('span', {}, h('b', { text: promo.code }), ` butuh min. belanja ${rupiah(result.subtotal + promo.shortfall)} · tambah ${rupiah(promo.shortfall)} lagi`), removeButton));
+        } else {
+            // Kode tidak ditemukan/kedaluwarsa: jangan disimpan.
+            promoStore.set('');
+            promoMessage.className = 'pc-msg err';
+            promoMessage.textContent = promo.reason ?? `Kode “${promo.code}” tidak berlaku.`;
+        }
+    }
+
+    async function runReview({ announce = true } = {}) {
+        const data = cart.read();
+        if (data.items.length === 0) return;
+        const id = ++requestId;
+        let result = null;
+        try {
+            const response = await postJson(config.urls.review, { items: toRequestItems(data), promo_code: promoStore.get() || null, customer_phone: null });
+            if (response.ok) result = await response.json();
+        } catch {
+            /* ditangani di bawah */
+        }
+        if (id !== requestId) return;
+        if (!result) {
+            rowsNode.replaceChildren(h('p', { class: 'err', text: 'Ringkasan belum bisa dihitung. Periksa koneksi lalu muat ulang halaman.' }));
+            return;
+        }
+        if (announce && result.changes.length) {
+            alertNode.textContent = result.changes.map((change) => change.message).join(' ');
+            alertNode.hidden = false;
+            syncCart(result);
+        }
+        // Galat kode promo di halaman ini tampil di bawah kolom kode, jadi tidak diulang di ringkasan.
+        rowsNode.replaceChildren(...summaryRows(result, { promoError: false }));
+        renderPromo(result);
+    }
+
+    function applyCode() {
+        const code = promoInput.value.trim().toUpperCase();
+        if (!code) {
+            promoMessage.className = 'pc-msg err';
+            promoMessage.textContent = 'Tulis kode promo dulu.';
+            return;
+        }
+        promoStore.set(code);
+        promoInput.value = '';
+        runReview({ announce: false });
+    }
+
+    $('[data-promo-apply]', root).addEventListener('click', applyCode);
+    promoInput.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        applyCode();
+    });
+
+    document.addEventListener('cart:change', () => {
+        renderLines();
+        clearTimeout(timer);
+        timer = setTimeout(() => runReview(), 150);
+    });
+
+    renderLines();
+    runReview();
+}
+
+/* ---------- Langkah 2: Alamat kirim (/checkout) ---------- */
+
+const PIN_SVG = '<svg viewBox="0 0 32 42" width="32" height="42" aria-hidden="true"><ellipse cx="16" cy="39" rx="9" ry="3" fill="#32241e" opacity=".25"/><path d="M16 38C2 20 0 12 0 16a16 16 0 0 1 32 0c0 4-2 12-16 22Z" fill="#a12620" stroke="#fff8ed" stroke-width="2.5"/><circle cx="16" cy="16" r="6" fill="#f5bd3c"/></svg>';
+const MAP_CENTER = [-6.9175, 107.6191]; // Bandung, titik awal peta
+
+function initCheckout() {
+    const root = $('[data-checkout-root]');
+    const form = $('[data-checkout-form]');
+    if (!root || !form) return;
+
+    const itemsNode = $('[data-checkout-items]', form);
+    const rowsNode = $('[data-checkout-rows]', form);
+    const submit = $('[data-checkout-submit]', form);
+    const alertBox = $('[data-checkout-alert-box]', form);
+    const approvalBox = $('[data-checkout-approval]', form);
+    const emptyBox = $('[data-checkout-empty]', root);
     const field = (name) => form.elements[name];
     let acceptChanges = false;
     let latestReview = null;
@@ -483,72 +715,69 @@ function initCheckout() {
         sessionStorage.setItem('halu_idem', idempotencyKey);
     }
 
-    const showAlert = (message) => {
-        alertBox.textContent = message ?? '';
-        alertBox.classList.toggle('hidden', !message);
-        if (message) alertBox.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    /* Pesan galat */
+
+    const showAlert = (title, message = '') => {
+        alertBox.replaceChildren();
+        if (!title) return;
+        alertBox.append(h('div', { class: 'note-box note-err shake', role: 'alert' }, h('span', { 'aria-hidden': 'true', text: '!' }), h('div', {}, h('b', { text: title }), message)));
+        alertBox.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
     };
 
-    const showErrors = (errors = {}) => {
-        $$('[data-error-for]', form).forEach((node) => { node.textContent = ''; node.classList.add('hidden'); });
-        let first = null;
-        for (const [name, messages] of Object.entries(errors)) {
-            const node = form.querySelector(`[data-error-for="${name}"]`) ?? form.querySelector(`[data-error-for="${name.split('.')[0]}"]`);
-            if (node) { node.textContent = messages[0]; node.classList.remove('hidden'); first ??= node; }
+    const errorNode = (name) => form.querySelector(`[data-error-for="${name}"]`);
+    const setError = (name, message) => {
+        const node = errorNode(name);
+        if (!node) return;
+        node.hidden = !message;
+        node.textContent = message ?? '';
+        const input = field(name.replace(/^address\./, ''));
+        if (input) {
+            if (message) input.setAttribute('aria-invalid', 'true');
+            else input.removeAttribute('aria-invalid');
         }
-        first?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    };
+    const clearErrors = () => $$('[data-error-for]', form).forEach((node) => setError(node.dataset.errorFor, ''));
+    const showErrors = (errors = {}) => {
+        clearErrors();
+        let first = null;
+        for (const [rawName, messages] of Object.entries(errors)) {
+            const name = /^address\.(latitude|longitude)$/.test(rawName) ? 'pin' : rawName;
+            const node = errorNode(name) ?? errorNode(name.split('.')[0]);
+            if (!node) continue;
+            setError(node.dataset.errorFor, Array.isArray(messages) ? messages[0] : messages);
+            first ??= node;
+        }
+        first?.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+        return first !== null;
     };
 
-    const requestBody = (extra = {}) => ({
-        items: toRequestItems(cart.read()),
-        promo_code: promoInput.value.trim() || null,
-        customer_phone: field('customer_phone').value.trim() || null,
-        ...extra,
-    });
-
-    const post = (url, body) => fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').content },
-        body: JSON.stringify(body),
-    });
+    /* Ringkasan dari hasil hitung server */
 
     function renderSummary(review) {
         latestReview = review;
-        const promo = review.promo;
-        const rows = review.lines.map((line) => h('li', { class: 'flex items-start justify-between gap-3 text-sm' },
-            h('div', { class: 'min-w-0' },
-                h('p', { class: 'font-semibold break-words', text: `${line.name} ×${line.quantity}` }),
-                line.options.length ? h('p', { class: 'text-muted-foreground', text: line.options.map((o) => o.name).join(', ') }) : null,
-                line.notes ? h('p', { class: 'text-muted-foreground', text: `Catatan: ${line.notes}` }) : null),
-            h('p', { class: 'shrink-0 font-semibold', text: rupiah(line.line_total) })));
-
-        const totals = [
-            h('div', { class: 'flex justify-between' }, h('span', { text: 'Subtotal' }), h('span', { text: rupiah(review.subtotal) })),
-            promo.valid ? h('div', { class: 'flex justify-between text-brand' }, h('span', { text: `Kode promo ${promo.code}` }), h('span', { text: `−${rupiah(promo.discount)}` })) : null,
-            h('div', { class: 'flex justify-between text-lg font-bold' }, h('span', { text: 'Total estimasi' }), h('span', { text: rupiah(review.total_estimate) })),
-            h('p', { class: 'text-xs text-muted-foreground', text: `Total berat ${review.total_weight_grams.toLocaleString('id-ID')} g. Ongkir ekspedisi dan total akhir dikonfirmasi penjual lewat WhatsApp.` }),
-        ];
-        summary.replaceChildren(h('ul', { class: 'grid gap-3' }, rows), h('div', { class: 'grid gap-2 border-t border-border pt-3' }, totals));
-
-        const promoMessage = $('[data-promo-message]', form);
-        promoMessage.textContent = promo.code ? (promo.valid ? `Kode ${promo.code} berlaku: potongan ${rupiah(promo.discount)}.` : promo.reason ?? '') : '';
-        promoMessage.className = `text-sm font-semibold ${promo.valid ? 'text-green-700' : 'text-brand'}`;
+        itemsNode.replaceChildren(
+            ...review.lines.map((line) => h('div', { class: 'sum-line img' },
+                h('img', { src: photoOf(line.photo_url), alt: '' }),
+                h('span', {}, line.name, h('small', {}, `${lineSummary(line)} · ${line.quantity} × ${rupiah(line.unit_total)}`, line.notes ? h('br') : null, line.notes ?? null)),
+                h('b', { text: rupiah(line.line_total) }))),
+            h('a', { class: 'text-link', href: config.urls.cart, style: 'margin-top:6px', text: 'Ubah pesanan' }));
+        rowsNode.replaceChildren(...summaryRows(review));
     }
 
-    /** Samakan keranjang di browser dengan hasil hitung server. */
-    function syncCart(review) {
-        const bases = new Map(cart.read().items.map((item) => [item.menu_id, item.base_price]));
-        cart.write({ version: 1, items: review.lines.map((line) => toCartItem(line, bases)) });
+    function showEmpty() {
+        form.hidden = true;
+        emptyBox.hidden = false;
     }
 
     async function runReview({ announce = true } = {}) {
         const data = cart.read();
         if (data.items.length === 0) return null;
-        const response = await post(config.urls.review, requestBody());
+        const phone = field('customer_phone').value.trim();
+        const response = await postJson(config.urls.review, { items: toRequestItems(data), promo_code: promoStore.get() || null, customer_phone: phone || null });
         if (!response.ok) return null;
         const review = await response.json();
         if (announce && review.changes.length) {
-            showAlert(review.changes.map((change) => change.message).join(' '));
+            showAlert('Pesananmu disesuaikan', review.changes.map((change) => change.message).join(' '));
             syncCart(review);
         }
         renderSummary(review);
@@ -556,15 +785,11 @@ function initCheckout() {
         return review;
     }
 
-    function showEmpty() {
-        form.classList.add('hidden');
-        $('[data-checkout-empty]', root).classList.remove('hidden');
-    }
-
-    $('[data-promo-apply]', form).addEventListener('click', () => runReview({ announce: false }));
-    field('customer_phone').addEventListener('change', () => promoInput.value.trim() && runReview({ announce: false }));
+    // Aturan kode promo per nomor WhatsApp baru bisa dicek setelah nomor diisi.
+    field('customer_phone').addEventListener('change', () => promoStore.get() && runReview({ announce: false }));
 
     /* Wilayah: provinsi → kota/kabupaten → kecamatan → kelurahan */
+
     const selects = { province: field('province_code'), regency: field('regency_code'), district: field('district_code'), village: field('village_code') };
     const manualVillage = $('[data-manual-village]', form);
     const postal = field('postal_code');
@@ -589,7 +814,7 @@ function initCheckout() {
         selects[name].disabled = true;
     });
     const setManual = (visible) => {
-        manualVillage.classList.toggle('hidden', !visible);
+        manualVillage.hidden = !visible;
         if (!visible) field('manual_village_name').value = '';
     };
 
@@ -599,7 +824,7 @@ function initCheckout() {
     selects.province.addEventListener('change', async () => {
         reset('regency', 'district', 'village'); setManual(false); postal.value = '';
         if (!selects.province.value) return;
-        await fill(selects.regency, regionUrl(config.urls.regencies, '00', selects.province.value), 'Pilih kota/kabupaten');
+        await fill(selects.regency, regionUrl(config.urls.regencies, '00', selects.province.value), 'Pilih kota / kabupaten');
         selects.regency.disabled = false;
     });
     selects.regency.addEventListener('change', async () => {
@@ -611,22 +836,116 @@ function initCheckout() {
     selects.district.addEventListener('change', async () => {
         reset('village'); setManual(false); postal.value = '';
         if (!selects.district.value) return;
-        const rows = await fill(selects.village, regionUrl(config.urls.villages, '000000', selects.district.value), 'Pilih kelurahan/desa');
+        const rows = await fill(selects.village, regionUrl(config.urls.villages, '000000', selects.district.value), 'Pilih kelurahan / desa');
         villages.clear();
         rows.forEach((row) => villages.set(row.code, row));
         selects.village.disabled = false;
     });
     selects.village.addEventListener('change', () => {
         const village = villages.get(selects.village.value);
-        const other = Boolean(village?.code.endsWith('LNY'));
-        setManual(other);
+        setManual(Boolean(village?.code.endsWith('LNY')));
         postal.value = village?.postal_code ?? '';
     });
 
+    /* Cara mengisi alamat: isi manual / pilih dari peta (Leaflet + OpenStreetMap, dimuat saat tab dibuka) */
+
+    const mapPart = $('[data-map-part]', form);
+    const mapBox = $('[data-pick-map]', form);
+    const mapHint = $('[data-map-hint]', form);
+    const pinInfo = $('[data-pin-info]', form);
+    const geoButton = $('[data-geo-button]', form);
+    let mode = 'manual';
+    let pin = null;
+    let map = null;
+    let marker = null;
+    let leaflet = null;
+
+    async function ensureMap() {
+        if (map) {
+            map.invalidateSize();
+            return true;
+        }
+        mapHint.textContent = 'Memuat peta…';
+        try {
+            const [module] = await Promise.all([import('leaflet'), import('leaflet/dist/leaflet.css')]);
+            leaflet = module.default ?? module;
+            map = leaflet.map(mapBox, { center: MAP_CENTER, zoom: 12, zoomControl: false });
+            leaflet.control.zoom({ position: 'topright', zoomInTitle: 'Perbesar', zoomOutTitle: 'Perkecil' }).addTo(map);
+            leaflet.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+            map.on('click', (event) => setPin(event.latlng.lat, event.latlng.lng, 'di peta'));
+            mapHint.textContent = pin ? 'Ketuk lagi untuk memindah titik' : 'Ketuk peta untuk menandai rumahmu';
+            return true;
+        } catch {
+            mapHint.textContent = 'Peta tidak bisa dimuat';
+            setError('pin', 'Peta tidak bisa dimuat. Pilih “Isi manual” untuk mengisi alamat.');
+            return false;
+        }
+    }
+
+    function setPin(lat, lng, source) {
+        pin = { lat, lng };
+        const icon = leaflet.divIcon({ className: 'hl-pin', html: PIN_SVG, iconSize: [32, 42], iconAnchor: [16, 40] });
+        if (marker) marker.setLatLng([lat, lng]);
+        else marker = leaflet.marker([lat, lng], { icon, keyboard: false }).addTo(map);
+        pinInfo.hidden = false;
+        pinInfo.textContent = `✓ Titik ${source} dipilih (${lat.toFixed(5)}, ${lng.toFixed(5)}). Lengkapi alamat detail di bawah agar kurir mudah menemukan rumahmu.`;
+        mapHint.textContent = 'Ketuk lagi untuk memindah titik';
+        setError('pin', '');
+    }
+
+    $$('[data-mode]', form).forEach((button) => button.addEventListener('click', async () => {
+        mode = button.dataset.mode;
+        $$('[data-mode]', form).forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
+        mapPart.hidden = mode !== 'peta';
+        setError('pin', '');
+        if (mode === 'peta') await ensureMap();
+    }));
+
+    geoButton.addEventListener('click', async () => {
+        setError('pin', '');
+        if (!navigator.geolocation) {
+            setError('pin', 'Browser ini tidak bisa membaca lokasi. Ketuk peta atau pilih Isi manual.');
+            return;
+        }
+        if (!(await ensureMap())) return;
+        geoButton.textContent = 'Mencari lokasi…';
+        navigator.geolocation.getCurrentPosition(
+            ({ coords }) => {
+                geoButton.textContent = '◎ Gunakan lokasi saya';
+                setPin(coords.latitude, coords.longitude, 'dari GPS');
+                map.setView([coords.latitude, coords.longitude], 17);
+            },
+            () => {
+                geoButton.textContent = '◎ Gunakan lokasi saya';
+                setError('pin', 'Lokasi tidak bisa dibaca (izin ditolak atau tidak tersedia). Ketuk peta untuk menandai, atau pilih Isi manual.');
+            },
+            { timeout: 8000 },
+        );
+    });
+
+    /* Pemeriksaan cepat di browser; server tetap memeriksa ulang semuanya. */
+
+    function validate() {
+        const errors = {};
+        const name = field('customer_name').value.trim();
+        const phoneDigits = field('customer_phone').value.replace(/\D/g, '');
+        if (!name) errors.customer_name = ['Tulis nama penerima.'];
+        if (phoneDigits.length < 10 || phoneDigits.length > 14) errors.customer_phone = ['Nomor belum lengkap. Tulis 10–14 angka, contoh 081234567890.'];
+        if (!selects.province.value) errors['address.province_code'] = ['Pilih provinsi.'];
+        else if (!selects.regency.value) errors['address.regency_code'] = ['Pilih kota atau kabupaten.'];
+        else if (!selects.district.value) errors['address.district_code'] = ['Pilih kecamatan.'];
+        else if (!selects.village.value) errors['address.village_code'] = ['Pilih kelurahan atau desa.'];
+        else if (!manualVillage.hidden && !field('manual_village_name').value.trim()) errors['address.manual_village_name'] = ['Tulis nama kelurahan atau desa.'];
+        if (postal.value.trim() && !/^\d{5}$/.test(postal.value.trim())) errors['address.postal_code'] = ['Kode pos harus 5 angka.'];
+        if (field('street_address').value.trim().length < 10) errors['address.street_address'] = ['Alamat terlalu pendek. Tulis jalan, nomor rumah, dan RT/RW.'];
+        if (mode === 'peta' && !pin) errors.pin = ['Tandai lokasi di peta, atau pilih Isi manual.'];
+        return errors;
+    }
+
     /* Kirim pesanan */
+
     async function placeOrder() {
         showAlert('');
-        showErrors({});
         submit.disabled = true;
         const original = submit.textContent;
         submit.textContent = 'Menyimpan pesanan…';
@@ -635,38 +954,40 @@ function initCheckout() {
                 province_code: selects.province.value, regency_code: selects.regency.value, district_code: selects.district.value,
                 village_code: selects.village.value || null, manual_village_name: field('manual_village_name').value.trim() || null,
                 postal_code: postal.value.trim() || null, street_address: field('street_address').value.trim(), landmark: field('landmark').value.trim() || null,
+                ...(mode === 'peta' && pin ? { latitude: Number(pin.lat.toFixed(6)), longitude: Number(pin.lng.toFixed(6)) } : {}),
             };
-            const response = await post(config.urls.order, requestBody({
+            const response = await postJson(config.urls.order, {
+                items: toRequestItems(cart.read()), promo_code: promoStore.get() || null, customer_phone: field('customer_phone').value.trim(),
                 customer_name: field('customer_name').value.trim(), address, notes: field('notes').value.trim() || null,
                 idempotency_key: idempotencyKey, source: sessionStorage.getItem('halu_ref'), accept_changes: acceptChanges,
-            }));
+            });
             const result = await response.json().catch(() => ({}));
 
             if (response.status === 409 && result.error_code === 'changes_require_approval') {
-                latestReview = result.review;
                 renderSummary(result.review);
                 $('[data-approval-list]', approvalBox).replaceChildren(...result.changes.map((change) => h('li', { text: change.message })));
-                approvalBox.classList.remove('hidden');
-                approvalBox.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                approvalBox.hidden = false;
+                approvalBox.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
                 return;
             }
             if (response.status === 422) {
-                showErrors(result.errors ?? {});
-                if (!result.errors) showAlert(result.message);
-                else showAlert('Ada isian yang belum benar. Periksa tanda merah di formulir.');
+                const shown = showErrors(result.errors ?? {});
+                if (!result.errors) showAlert('Pesanan belum bisa dikirim', result.message ?? '');
+                else showAlert(shown ? 'Ada isian yang perlu diperbaiki' : 'Pesanan belum bisa dikirim', shown ? 'Lihat tulisan merah di bawah kolom.' : Object.values(result.errors)[0][0]);
                 return;
             }
             if (!response.ok) {
-                showAlert(result.message ?? 'Pesanan belum bisa disimpan. Coba lagi sebentar lagi.');
+                showAlert('Pesanan belum bisa disimpan', result.message ?? 'Coba lagi sebentar lagi.');
                 return;
             }
 
             cart.clear();
+            promoStore.set('');
             sessionStorage.removeItem('halu_idem');
             window.open(result.whatsapp_url, '_blank', 'noopener');
             location.href = result.sent_url;
         } catch {
-            showAlert('Koneksi bermasalah. Pesanan belum tersimpan, coba lagi.');
+            showAlert('Koneksi bermasalah', 'Pesanan belum tersimpan, coba lagi.');
         } finally {
             submit.disabled = false;
             submit.textContent = original;
@@ -675,16 +996,25 @@ function initCheckout() {
 
     form.addEventListener('submit', (event) => {
         event.preventDefault();
+        approvalBox.hidden = true;
+        const errors = validate();
+        if (Object.keys(errors).length > 0) {
+            showErrors(errors);
+            showAlert(`${Object.keys(errors).length} isian perlu diperbaiki`, 'Lihat tulisan merah di bawah kolom.');
+            (form.elements[Object.keys(errors)[0].replace(/^address\./, '')])?.focus?.({ preventScroll: true });
+            return;
+        }
+        clearErrors();
         placeOrder();
     });
 
     $('[data-approval-accept]', approvalBox).addEventListener('click', () => {
         acceptChanges = true;
         if (latestReview) syncCart(latestReview);
-        approvalBox.classList.add('hidden');
+        approvalBox.hidden = true;
         placeOrder();
     });
-    $('[data-approval-cancel]', approvalBox).addEventListener('click', () => approvalBox.classList.add('hidden'));
+    $('[data-approval-cancel]', approvalBox).addEventListener('click', () => { approvalBox.hidden = true; });
 
     if (cart.read().items.length === 0) showEmpty();
     else runReview();
@@ -697,6 +1027,7 @@ function start() {
     initDialogs();
     initCartPanel();
     initAddButtons();
+    initCartPage();
     initCheckout();
     document.addEventListener('cart:change', renderCart);
     window.addEventListener('storage', (event) => event.key === CART_KEY && renderCart());

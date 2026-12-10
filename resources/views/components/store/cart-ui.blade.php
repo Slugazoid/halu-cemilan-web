@@ -5,6 +5,7 @@
     window.haluStore = @js([
         'urls' => [
             'menuOptions' => route('store.menu.options', ['menuItem' => '__ID__']),
+            'cart' => route('store.cart'),
             'checkout' => route('store.checkout'),
             'review' => route('store.checkout.review'),
             'order' => route('store.checkout.store'),
@@ -35,7 +36,7 @@
         <div class="drawer-foot" data-cart-footer>
             <div class="total"><b>Estimasi total</b><b data-cart-subtotal>Rp0</b></div>
             <p>Ongkir dikonfirmasi admin. Harga katalog bisa berubah sebelum pesanan dikonfirmasi.</p>
-            <a class="btn primary full" data-cart-checkout href="{{ route('store.checkout') }}">Checkout →</a>
+            <a class="btn primary full" data-cart-checkout href="{{ route('store.cart') }}">Checkout →</a>
             <button type="button" class="btn full" data-cart-close>Lanjut pilih cemilan</button>
         </div>
     </section>

@@ -1,102 +1,124 @@
 @extends('store.layout')
 
+@section('bare', '1')
+
 @section('content')
-    <div data-checkout-root class="grid gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
-        <div class="grid gap-6">
-            <header class="grid gap-1">
-                <h1 class="text-3xl font-semibold tracking-tight">Checkout</h1>
-                <p class="text-muted-foreground">Isi data pengiriman. Pesananmu dikirim ke penjual lewat WhatsApp, tanpa perlu akun.</p>
-            </header>
-
-            <div data-checkout-empty class="hidden grid justify-items-center gap-3 rounded-2xl border border-border bg-white p-8 text-center">
-                <p class="text-lg font-semibold">Keranjangmu masih kosong.</p>
-                <a href="{{ route('store.catalog') }}" class="store-btn store-btn-primary">Lihat menu</a>
-            </div>
-
-            <p data-checkout-alert role="alert" class="store-error hidden rounded-xl border border-brand/30 bg-white p-3"></p>
-
-            <section data-checkout-approval role="alertdialog" aria-labelledby="judul-perubahan" class="hidden grid gap-3 rounded-2xl border border-accent bg-white p-4">
-                <h2 id="judul-perubahan" class="text-lg font-bold">Ada perubahan pada pesananmu</h2>
-                <ul data-approval-list class="grid list-disc gap-1 pl-5 text-sm"></ul>
-                <div class="flex flex-wrap gap-2">
-                    <button type="button" data-approval-accept class="store-btn store-btn-primary">Setujui perubahan &amp; lanjutkan</button>
-                    <button type="button" data-approval-cancel class="store-btn store-btn-outline">Periksa lagi</button>
-                </div>
-            </section>
-
-            <form data-checkout-form novalidate class="grid gap-6">
-                <fieldset class="grid gap-4 rounded-2xl border border-border bg-white p-4 sm:p-5">
-                    <legend class="px-2 text-lg font-bold">Data penerima</legend>
-                    <label class="store-label">Nama penerima
-                        <input class="store-input" name="customer_name" type="text" maxlength="50" autocomplete="name" required>
-                        <span data-error-for="customer_name" class="store-error hidden"></span>
-                    </label>
-                    <label class="store-label">Nomor WhatsApp
-                        <input class="store-input" name="customer_phone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="08xxxxxxxxxx" required>
-                        <span data-error-for="customer_phone" class="store-error hidden"></span>
-                    </label>
-                </fieldset>
-
-                <fieldset class="grid gap-4 rounded-2xl border border-border bg-white p-4 sm:p-5">
-                    <legend class="px-2 text-lg font-bold">Alamat pengiriman</legend>
-                    <label class="store-label">Provinsi
-                        <select class="store-input" name="province_code" required><option value="">Memuat…</option></select>
-                        <span data-error-for="address.province_code" class="store-error hidden"></span>
-                    </label>
-                    <label class="store-label">Kota/Kabupaten
-                        <select class="store-input" name="regency_code" required disabled><option value="">Pilih…</option></select>
-                        <span data-error-for="address.regency_code" class="store-error hidden"></span>
-                    </label>
-                    <label class="store-label">Kecamatan
-                        <select class="store-input" name="district_code" required disabled><option value="">Pilih…</option></select>
-                        <span data-error-for="address.district_code" class="store-error hidden"></span>
-                    </label>
-                    <label class="store-label">Kelurahan/Desa
-                        <select class="store-input" name="village_code" required disabled><option value="">Pilih…</option></select>
-                        <span data-error-for="address.village_code" class="store-error hidden"></span>
-                    </label>
-                    <label data-manual-village class="store-label hidden">Nama kelurahan/desa
-                        <input class="store-input" name="manual_village_name" type="text" maxlength="50">
-                        <span data-error-for="address.manual_village_name" class="store-error hidden"></span>
-                    </label>
-                    <label class="store-label">Kode pos
-                        <input class="store-input" name="postal_code" type="text" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" autocomplete="postal-code" required>
-                        <span data-error-for="address.postal_code" class="store-error hidden"></span>
-                    </label>
-                    <label class="store-label">Alamat lengkap
-                        <textarea class="store-input" name="street_address" rows="3" maxlength="150" autocomplete="street-address" placeholder="Nama jalan, nomor rumah, RT/RW" required></textarea>
-                        <span data-error-for="address.street_address" class="store-error hidden"></span>
-                    </label>
-                    <label class="store-label">Patokan <span class="font-normal text-muted-foreground">(opsional)</span>
-                        <input class="store-input" name="landmark" type="text" maxlength="100">
-                        <span data-error-for="address.landmark" class="store-error hidden"></span>
-                    </label>
-                </fieldset>
-
-                <fieldset class="grid gap-4 rounded-2xl border border-border bg-white p-4 sm:p-5">
-                    <legend class="px-2 text-lg font-bold">Promo &amp; catatan</legend>
-                    <div class="grid gap-1.5">
-                        <label for="promo_code" class="text-sm font-semibold">Kode promo <span class="font-normal text-muted-foreground">(opsional)</span></label>
-                        <div class="flex gap-2">
-                            <input id="promo_code" class="store-input uppercase" name="promo_code" type="text" maxlength="20" autocomplete="off">
-                            <button type="button" data-promo-apply class="store-btn store-btn-outline shrink-0">Pakai</button>
-                        </div>
-                        <p data-promo-message aria-live="polite" class="text-sm font-semibold"></p>
-                        <span data-error-for="promo_code" class="store-error hidden"></span>
-                    </div>
-                    <label class="store-label">Catatan untuk penjual <span class="font-normal text-muted-foreground">(opsional)</span>
-                        <textarea class="store-input" name="notes" rows="2" maxlength="200"></textarea>
-                        <span data-error-for="notes" class="store-error hidden"></span>
-                    </label>
-                </fieldset>
-
-                <button type="submit" data-checkout-submit class="store-btn store-btn-primary min-h-12 text-base">{{ $store->buttonLabel('order_whatsapp') }}</button>
-            </form>
+    {{-- Langkah 2 dari 3 (Figma: "Alamat kirim"). Pesanan dibuat server saat tombol Kirim Pesanan ditekan. --}}
+    <div class="wrap" data-checkout-root>
+        <div class="page-head">
+            <nav class="crumbs" aria-label="Jejak">
+                <a href="{{ route('home') }}">Beranda</a><span>›</span><span>Checkout</span>
+            </nav>
+            <h1>Checkout <em>pesanan.</em></h1>
         </div>
 
-        <aside class="grid gap-3 rounded-2xl border border-border bg-white p-4 sm:p-5 lg:sticky lg:top-24" aria-labelledby="judul-ringkasan">
-            <h2 id="judul-ringkasan" class="text-lg font-bold">Ringkasan pesanan</h2>
-            <div data-checkout-summary class="grid gap-3 text-sm"><p class="text-muted-foreground">Memuat…</p></div>
-        </aside>
+        <ol class="steps" aria-label="Langkah pemesanan" style="max-width: 720px; margin: 18px 0 24px; padding: 0">
+            <li class="done"><a href="{{ route('store.cart') }}">1. Detail pesanan</a></li>
+            <li aria-current="step">2. Alamat kirim</li>
+            <li>3. Kirim ke WhatsApp</li>
+        </ol>
+
+        <div data-checkout-empty hidden class="empty">
+            <h3>Keranjang masih kosong.</h3>
+            <p>Pilih cemilan dulu, ya.</p>
+            <a class="btn primary" href="{{ route('store.catalog') }}">Lihat produk</a>
+        </div>
+
+        <form class="co" data-checkout-form novalidate>
+            <div>
+                <div data-checkout-alert-box></div>
+
+                <section data-checkout-approval role="alertdialog" aria-labelledby="judul-perubahan" hidden class="co-card" style="margin-bottom: 18px">
+                    <h2 id="judul-perubahan">Ada perubahan pada pesananmu</h2>
+                    <ul data-approval-list style="margin: 0; padding-left: 20px"></ul>
+                    <div class="map-actions">
+                        <button type="button" data-approval-accept class="btn primary">Setujui perubahan &amp; lanjutkan</button>
+                        <button type="button" data-approval-cancel class="btn outline">Periksa lagi</button>
+                    </div>
+                </section>
+
+                <section class="co-card" aria-labelledby="h-penerima">
+                    <h2 id="h-penerima">Data penerima</h2>
+                    <div class="grid2">
+                        <label class="field" for="fName">Nama penerima
+                            <input id="fName" name="customer_name" maxlength="50" autocomplete="name">
+                            <span class="err" data-error-for="customer_name" hidden></span>
+                        </label>
+                        <label class="field" for="fPhone">Nomor WhatsApp
+                            <input id="fPhone" name="customer_phone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="081234567890">
+                            <span class="err" data-error-for="customer_phone" hidden></span>
+                        </label>
+                    </div>
+                </section>
+
+                <section class="co-card" aria-labelledby="h-alamat">
+                    <h2 id="h-alamat">Alamat kirim</h2>
+                    <div class="seg" role="group" aria-label="Cara mengisi alamat">
+                        <button type="button" data-mode="manual" aria-pressed="true">Isi manual</button>
+                        <button type="button" data-mode="peta" aria-pressed="false">Pilih dari peta</button>
+                    </div>
+
+                    <div data-map-part hidden>
+                        <div class="mapbox" data-pick-map role="application" aria-label="Peta. Klik untuk menandai lokasi rumah">
+                            <span class="hint" data-map-hint>Ketuk peta untuk menandai rumahmu</span>
+                        </div>
+                        <div class="map-actions" style="margin-top: 10px">
+                            <button class="btn outline" type="button" data-geo-button>◎ Gunakan lokasi saya</button>
+                            <span class="hl-small" style="font-size: 13px; color: var(--muted)">Peta dari OpenStreetMap. Titik yang kamu pilih ikut dikirim ke admin lewat WhatsApp.</span>
+                        </div>
+                        <p class="pinned" data-pin-info hidden aria-live="polite"></p>
+                        <span class="err" data-error-for="pin" hidden></span>
+                    </div>
+
+                    <div class="grid2">
+                        <label class="field" for="fProv">Provinsi
+                            <select id="fProv" name="province_code" autocomplete="address-level1"><option value="">Memuat…</option></select>
+                            <span class="err" data-error-for="address.province_code" hidden></span>
+                        </label>
+                        <label class="field" for="fCity">Kota / kabupaten
+                            <select id="fCity" name="regency_code" autocomplete="address-level2" disabled><option value="">Pilih provinsi dulu</option></select>
+                            <span class="err" data-error-for="address.regency_code" hidden></span>
+                        </label>
+                        <label class="field" for="fDist">Kecamatan
+                            <select id="fDist" name="district_code" disabled><option value="">Pilih kota dulu</option></select>
+                            <span class="err" data-error-for="address.district_code" hidden></span>
+                        </label>
+                        <label class="field" for="fVillage">Kelurahan / desa
+                            <select id="fVillage" name="village_code" disabled><option value="">Pilih kecamatan dulu</option></select>
+                            <span class="err" data-error-for="address.village_code" hidden></span>
+                        </label>
+                        <label class="field wide" for="fManualVillage" data-manual-village hidden>Nama kelurahan / desa
+                            <input id="fManualVillage" name="manual_village_name" maxlength="50">
+                            <span class="err" data-error-for="address.manual_village_name" hidden></span>
+                        </label>
+                        <label class="field" for="fPostal"><span>Kode pos <small>(terisi otomatis)</small></span>
+                            <input id="fPostal" name="postal_code" inputmode="numeric" maxlength="5" autocomplete="postal-code">
+                            <span class="err" data-error-for="address.postal_code" hidden></span>
+                        </label>
+                        <label class="field wide" for="fAddr">Alamat detail
+                            <textarea id="fAddr" name="street_address" rows="3" maxlength="150" autocomplete="street-address" placeholder="Nama jalan, nomor rumah, RT/RW"></textarea>
+                            <span class="err" data-error-for="address.street_address" hidden></span>
+                        </label>
+                        <label class="field wide" for="fMark">Patokan <small>(opsional)</small>
+                            <input id="fMark" name="landmark" maxlength="100" placeholder="Contoh: pagar hijau, depan masjid">
+                            <span class="err" data-error-for="address.landmark" hidden></span>
+                        </label>
+                        <label class="field wide" for="fNote">Catatan untuk admin <small>(opsional)</small>
+                            <textarea id="fNote" name="notes" rows="2" maxlength="200" placeholder="Contoh: kirim sore hari"></textarea>
+                            <span class="err" data-error-for="notes" hidden></span>
+                        </label>
+                    </div>
+                </section>
+            </div>
+
+            <aside class="co-card co-sum" aria-labelledby="h-sum">
+                <h2 id="h-sum">Ringkasan</h2>
+                <div data-checkout-items><p class="pc-hint">Memuat…</p></div>
+                <div data-checkout-rows class="rows"></div>
+                <p style="font-size: 14px">Pesanan dikirim ke WhatsApp admin Halu. Ongkir dan cara bayar dikonfirmasi di sana sesuai alamatmu.</p>
+                <button class="btn primary full" type="submit" data-checkout-submit>Kirim Pesanan</button>
+                <a class="text-link" href="{{ route('store.catalog') }}" style="align-self: center">Tambah cemilan lain</a>
+            </aside>
+        </form>
     </div>
 @endsection

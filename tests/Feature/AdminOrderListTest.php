@@ -314,12 +314,12 @@ class AdminOrderListTest extends TestCase
 
     public function test_optional_demo_seeder_is_repeatable_and_preserves_existing_orders(): void
     {
-        $existing = Order::factory()->create(['code' => 'HC-0001']);
+        $existing = Order::factory()->create(['code' => 'HLU-0001']);
         $this->seed(OrderDemoSeeder::class);
         $this->seed(OrderDemoSeeder::class);
         $this->assertDatabaseCount('orders', 21);
         $this->assertDatabaseCount('order_items', 20);
-        $this->assertSame('HC-0001', $existing->refresh()->code);
+        $this->assertSame('HLU-0001', $existing->refresh()->code);
         $this->assertSame(21, StoreSetting::query()->sole()->order_sequence);
     }
 }

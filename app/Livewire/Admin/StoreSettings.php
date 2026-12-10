@@ -74,7 +74,7 @@ class StoreSettings extends Component
 
         $validated = $this->validate($rules, [
             'fields.whatsapp_number.regex' => 'Nomor WhatsApp harus diawali 628, contoh 6281234567890.',
-            'fields.order_code_prefix.regex' => 'Awalan kode pesanan harus 2–3 huruf, contoh HC.',
+            'fields.order_code_prefix.regex' => 'Awalan kode pesanan harus 2–3 huruf, contoh HLU.',
         ], $attributes);
         $data = $validated['fields'];
 
@@ -126,7 +126,7 @@ class StoreSettings extends Component
         return $queued;
     }
 
-    /** Nomor WA dijadikan 628… (BR-29); awalan kode dikapitalkan, kosong = HC (BR-22). */
+    /** Nomor WA dijadikan 628… (BR-29); awalan kode dikapitalkan, kosong = HLU (BR-22). */
     private function normalizeOrderSettings(): void
     {
         if (is_string($this->fields['whatsapp_number'] ?? null)) {
@@ -134,7 +134,7 @@ class StoreSettings extends Component
         }
 
         $prefix = strtoupper(trim((string) ($this->fields['order_code_prefix'] ?? '')));
-        $this->fields['order_code_prefix'] = $prefix === '' ? 'HC' : $prefix;
+        $this->fields['order_code_prefix'] = $prefix === '' ? 'HLU' : $prefix;
     }
 
     private function fieldRules(): array

@@ -13,8 +13,11 @@ use Illuminate\Support\Facades\DB;
 
 class PromoCodeService
 {
-    /** Read-only preview. Subtotal must already include menu discounts. */
-    public function validate(string $code, int $subtotal, string $phone, ?CarbonInterface $at = null): array
+    /**
+     * Read-only preview. Subtotal must already include menu discounts.
+     * Tanpa nomor WhatsApp ($phone null) hanya aturan umum yang dicek; aturan per nomor dicek saat pesanan dibuat.
+     */
+    public function validate(string $code, int $subtotal, ?string $phone, ?CarbonInterface $at = null): array
     {
         return $this->evaluate(PromoCode::query()->where('code', strtoupper(trim($code)))->first(), $subtotal, $phone, $at ?? now());
     }
@@ -42,13 +45,14 @@ class PromoCodeService
         });
     }
 
-    private function evaluate(?PromoCode $promo, int $subtotal, string $phone, CarbonInterface $at, ?int $excludeOrderId = null): array
+    private function evaluate(?PromoCode $promo, int $subtotal, ?string $phone, CarbonInterface $at, ?int $excludeOrderId = null): array
     {
         if ($promo === null) {
             return $this->rejected('Kode promo tidak ditemukan.');
         }
-        $phone = PhoneNumber::normalize($phone);
-        if ($phone === null) {
+        $checkPhone = $phone !== null;
+        $phone = $checkPhone ? PhoneNumber::normalize($phone) : null;
+        if ($checkPhone && $phone === null) {
             return $this->rejected('Nomor WhatsApp tidak valid.');
         }
         if ($subtotal < 0) {
@@ -62,18 +66,21 @@ class PromoCodeService
             });
         }
         if ($subtotal < ($promo->min_spend ?? 0)) {
-            return $this->rejected('Minimal belanja '.Rupiah::format($promo->min_spend).'.');
+            return $this->rejected('Minimal belanja '.Rupiah::format($promo->min_spend).'.')
+                + ['min_spend' => $promo->min_spend, 'shortfall' => $promo->min_spend - $subtotal];
         }
         if ($promo->quota !== null && $promo->used_count >= $promo->quota) {
             return $this->rejected('Kuota kode promo sudah habis.');
         }
-        $history = Order::query()->where('customer_phone', $phone)
-            ->when($excludeOrderId !== null, fn ($query) => $query->where('id', '!=', $excludeOrderId));
-        if ($promo->new_customers_only && (clone $history)->exists()) {
-            return $this->rejected('Kode promo hanya untuk nomor WhatsApp yang belum pernah memesan.');
-        }
-        if ((clone $history)->where('promo_code_id', $promo->id)->count() >= $promo->per_customer_limit) {
-            return $this->rejected('Batas pemakaian kode promo untuk nomor WhatsApp ini sudah tercapai.');
+        if ($phone !== null) {
+            $history = Order::query()->where('customer_phone', $phone)
+                ->when($excludeOrderId !== null, fn ($query) => $query->where('id', '!=', $excludeOrderId));
+            if ($promo->new_customers_only && (clone $history)->exists()) {
+                return $this->rejected('Kode promo hanya untuk nomor WhatsApp yang belum pernah memesan.');
+            }
+            if ((clone $history)->where('promo_code_id', $promo->id)->count() >= $promo->per_customer_limit) {
+                return $this->rejected('Batas pemakaian kode promo untuk nomor WhatsApp ini sudah tercapai.');
+            }
         }
         if ($promo->value < 1 || ($promo->type === DiscountType::Percent && ($promo->value > 100 || ! $promo->max_discount))) {
             return $this->rejected('Pengaturan potongan kode promo tidak valid.');

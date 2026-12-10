@@ -24,6 +24,7 @@ Route::get('/kebijakan-privasi', [StorefrontController::class, 'legal'])->name('
 Route::get('/syarat-ketentuan', [StorefrontController::class, 'legal'])->name('store.terms');
 Route::get('/sitemap.xml', [StorefrontController::class, 'sitemap'])->name('store.sitemap');
 
+Route::get('/keranjang', [CheckoutController::class, 'cart'])->name('store.cart');
 Route::get('/checkout', [CheckoutController::class, 'show'])->name('store.checkout');
 Route::post('/checkout/tinjau', [CheckoutController::class, 'review'])->middleware('throttle:60,1')->name('store.checkout.review');
 Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:20,1')->name('store.checkout.store');
