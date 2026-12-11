@@ -22,7 +22,7 @@
         <x-admin.card title="Pembeli dan pengiriman">
             <dl class="grid gap-3 text-sm">
                 <div><dt class="text-muted-foreground">Nama</dt><dd class="break-words">{{ $order->customer_name }}</dd></div>
-                <div><dt class="text-muted-foreground">Nomor WhatsApp</dt><dd>{{ $order->customer_phone ?: 'Nomor tidak tersedia' }}</dd></div>
+                <div><dt class="text-muted-foreground">Nomor WhatsApp</dt><dd>{{ $phoneDisplay }}</dd></div>
                 @php
                     $addressLabels = [
                         'label' => 'Label alamat', 'recipient_name' => 'Penerima', 'recipient_phone' => 'Nomor penerima',
