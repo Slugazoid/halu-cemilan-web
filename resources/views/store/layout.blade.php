@@ -30,6 +30,7 @@
         <link rel="icon" href="{{ $store->favicon_url }}" type="image/webp">
     @endif
     <meta name="theme-color" content="#a12620">
+    <link rel="stylesheet" href="/halu/fonts.css">
     <link rel="preload" href="/halu/fonts/fraunces-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/halu/fonts/dm-sans-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
     @if (($fontUrl = $store->fontUrl()) && ! str_contains($fontUrl, 'family=DM+Sans'))

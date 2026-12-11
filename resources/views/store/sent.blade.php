@@ -70,7 +70,7 @@
                     @endif
                 </div>
                 <dl>
-                    <div><dt>Penerima</dt><dd>{{ $order->customer_name }} · {{ $order->customer_phone }}</dd></div>
+                    <div><dt>Penerima</dt><dd>{{ $order->customer_name }} · {{ str_starts_with((string) $order->customer_phone, '628') ? \App\Support\PhoneNumber::display($order->customer_phone) : $order->customer_phone }}</dd></div>
                     <div>
                         <dt>Alamat</dt>
                         <dd>
