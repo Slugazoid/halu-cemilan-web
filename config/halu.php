@@ -25,7 +25,7 @@ return [
 
     'trust' => [
         ['value' => '907', 'suffix' => 'rb+', 'label' => 'cemilan terjual di Tokopedia'],
-        ['value' => '4,6', 'star' => true, 'label' => 'rating dari 21rb+ ulasan pelanggan'],
+        ['value' => '4,6', 'star' => true, 'label' => 'rating dari 21rb+ ulasan pembeli'],
         ['value' => '100', 'suffix' => 'rb+', 'label' => 'Basreng Campur 1 kg terjual'],
         ['value' => '66', 'suffix' => 'rb+', 'label' => 'pengikut & live rutin di TikTok'],
     ],
