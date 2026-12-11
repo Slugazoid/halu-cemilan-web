@@ -4815,30 +4815,6 @@ body:has(#v-beranda:not([hidden])) .site-foot {
   color: #fff;
   border-color: var(--red);
 }
-.hero-art {
-  position: relative;
-}
-.hero-ctrl {
-  position: absolute;
-  right: 0;
-  bottom: 18px;
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  background: rgba(255, 250, 243, 0.92);
-  padding: 8px 14px;
-  border-radius: 40px 0 0 40px;
-}
-.hero-ctrl button {
-  min-width: 44px;
-  min-height: 44px;
-  border-radius: 50%;
-  font-size: 16px;
-  color: var(--red);
-}
-.hero-ctrl button:hover {
-  background: #f0ddc4;
-}
 .market.loc .loc-card .actions {
   margin-top: 6px;
 }
@@ -5069,9 +5045,6 @@ body:has(#v-beranda:not([hidden])) .site-foot {
   .cmp-save {
     justify-self: start;
   }
-  .hero-ctrl {
-    bottom: 10px;
-  }
 }
 
 /* PR 3: dialog pilih varian, dialog detail produk, dan keranjang melayang (Figma) */
@@ -5257,5 +5230,30 @@ body:has(#v-beranda:not([hidden])) .site-foot {
   }
   .hero-title {
     font-size: clamp(42px, 11.5vw, 56px);
+  }
+}
+
+/* PR 6: peta ilustrasi dari situs acuan, hero 3 slide, tombol Chat WA */
+.loc-map .map-note {
+  margin: 0;
+  padding: 8px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  background: #fff8ed;
+}
+@media (max-width: 700px) {
+  /* Tombol Chat WA bulat di kanan bawah; naik di atas pil keranjang hanya bila keranjang tampil. */
+  body:not(:has(.mini-fab:not([hidden]))) .wa-float {
+    bottom: 12px;
+  }
+  body:has(.wa-float) .site-foot {
+    padding-bottom: 84px;
+  }
+  body:has(.mini-fab:not([hidden])) .site-foot {
+    padding-bottom: 148px;
+  }
+  .mini:has(.mini-panel:not([hidden])) ~ .wa-float,
+  body:has(.mini-panel:not([hidden])) .wa-float {
+    display: none;
   }
 }

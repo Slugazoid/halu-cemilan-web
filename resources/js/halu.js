@@ -233,28 +233,54 @@ if (root) {
     render();
 }
 
-/* ===== hero: geser gambar (aktif bila ada lebih dari satu gambar) ===== */
-const hero = $('[data-hero-slides]');
+/* ===== hero: 3 slide (panah, titik, geser jari, otomatis 7 detik; tanpa tombol jeda) ===== */
+const hero = $('[data-hero]');
 
 if (hero) {
     const slides = $$('[data-hero-slide]', hero);
-    const toggle = $('[data-hero-toggle]', hero);
+    const dots = $$('[data-hero-dot]', hero);
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let index = 0;
-    let paused = reduceMotion;
+    let hold = false;
     const show = (next) => {
         index = (next + slides.length) % slides.length;
-        slides.forEach((slide, i) => { slide.hidden = i !== index; });
+        slides.forEach((slide, i) => {
+            const on = i === index;
+            slide.classList.toggle('on', on);
+            slide.toggleAttribute('inert', !on);
+            if (on) slide.removeAttribute('aria-hidden');
+            else slide.setAttribute('aria-hidden', 'true');
+        });
+        dots.forEach((dot, i) => dot.setAttribute('aria-current', String(i === index)));
     };
-    $('[data-hero-prev]', hero).addEventListener('click', () => show(index - 1));
-    $('[data-hero-next]', hero).addEventListener('click', () => show(index + 1));
-    toggle.addEventListener('click', () => {
-        paused = !paused;
-        toggle.setAttribute('aria-pressed', String(paused));
-        toggle.setAttribute('aria-label', paused ? 'Lanjutkan geser otomatis' : 'Jeda geser otomatis');
-    });
-    toggle.setAttribute('aria-pressed', String(paused));
-    setInterval(() => { if (!paused && !document.hidden) show(index + 1); }, 5000);
+
+    if (slides.length > 1) {
+        $('[data-hero-prev]', hero).addEventListener('click', () => show(index - 1));
+        $('[data-hero-next]', hero).addEventListener('click', () => show(index + 1));
+        dots.forEach((dot) => dot.addEventListener('click', () => show(Number(dot.dataset.heroDot))));
+        hero.addEventListener('mouseenter', () => { hold = true; });
+        hero.addEventListener('mouseleave', () => { hold = false; });
+        hero.addEventListener('focusin', () => { hold = true; });
+        hero.addEventListener('focusout', () => { hold = false; });
+        hero.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') show(index + 1);
+            if (e.key === 'ArrowLeft') show(index - 1);
+        });
+
+        let startX = null;
+        hero.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; hold = true; }, { passive: true });
+        hero.addEventListener('touchend', (e) => {
+            hold = false;
+            if (startX === null) return;
+            const dx = e.changedTouches[0].clientX - startX;
+            if (Math.abs(dx) > 50) show(index + (dx < 0 ? 1 : -1));
+            startX = null;
+        });
+
+        if (!reduceMotion) {
+            setInterval(() => { if (!hold && !document.hidden) show(index + 1); }, 7000);
+        }
+    }
 }
 
 /* ===== halaman Promo: hitung mundur dan tombol "Pakai" ===== */
