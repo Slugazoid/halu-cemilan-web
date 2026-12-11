@@ -22,38 +22,65 @@
 
                 return $name === '' ? null : (str_starts_with($name, '@') ? $name : '@'.$name);
             };
-            $slides = array_map(fn (array $slide) => ['src' => asset($slide['src']), 'alt' => $slide['alt']], config('halu.hero.slides'));
+            $slides = config('halu.hero.slides');
             $hoursText = $store->openingHoursSummary() ?: 'Senin–Minggu, 09.00–21.00 WIB';
             $mapsUrl = $store->maps_url ?: 'https://www.google.com/maps/search/?api=1&query='.urlencode($store->address ?: ($store->city ?: 'Bandung').', Jawa Barat');
             $bundling = $categories->firstWhere('name', \App\Support\MenuCardPresenter::BUNDLING_CATEGORY);
             $story = config('halu.story.text');
         @endphp
 
-        {{-- Hero --}}
-        <section class="wrap hero" id="heroC" aria-labelledby="judul-beranda">
-            <div>
-                <p class="eyebrow"><span class="little-dot"></span>{{ config('halu.hero.eyebrow') }}</p>
-                <h1 id="judul-beranda">Ngemil dulu, <em>baru lanjut!</em></h1>
-                <div class="stroke" aria-hidden="true"></div>
-                <p>{{ config('halu.hero.text') }}</p>
-                <div class="actions">
-                    <a class="btn primary" href="{{ route('store.catalog') }}">{{ $store->buttonLabel('view_menu') }} <span aria-hidden="true">↗</span></a>
-                    <a class="btn outline" href="{{ $bundling ? route('store.category', $bundling->slug) : route('store.promo') }}">Lihat Paket Hemat</a>
-                </div>
-                <p class="hero-note">✳ {{ config('halu.hero.note') }}</p>
-            </div>
-            <div class="hero-art" data-hero @if (count($slides) > 1) data-hero-slides @endif>
-                @foreach ($slides as $i => $slide)
-                    <img src="{{ $slide['src'] }}" alt="{{ $slide['alt'] }}" width="800" height="656" @if ($i > 0) hidden @endif data-hero-slide @if ($i === 0) fetchpriority="high" @endif>
-                @endforeach
-                @if (count($slides) > 1)
-                    <div class="hero-ctrl">
-                        <button type="button" data-hero-prev aria-label="Gambar sebelumnya">←</button>
-                        <button type="button" data-hero-next aria-label="Gambar berikutnya">→</button>
-                        <button type="button" data-hero-toggle aria-label="Jeda geser otomatis" aria-pressed="false">❚❚</button>
+        {{-- Hero: 3 slide selebar layar. Teks di kiri, gambar di kanan memudar ke latar. Tombol putar/jeda sengaja tidak ada (geser otomatis berhenti saat kursor di atas hero). --}}
+        @php
+            $heroLink = function (string $to) use ($categories, $bundling, $waNumber): string {
+                if (str_starts_with($to, 'category:')) {
+                    $category = $categories->firstWhere('name', substr($to, 9));
+
+                    return $category ? route('store.category', $category->slug) : route('store.catalog');
+                }
+
+                return match ($to) {
+                    'bundling' => $bundling ? route('store.category', $bundling->slug) : route('store.promo'),
+                    'promo' => route('store.promo'),
+                    'whatsapp' => $waNumber ? 'https://wa.me/'.$waNumber : '#kontak',
+                    'kontak' => '#kontak',
+                    default => route('store.catalog'),
+                };
+            };
+        @endphp
+        <section class="hero-c" id="heroC" aria-roledescription="carousel" aria-label="Sorotan Halu" data-hero>
+            @foreach ($slides as $i => $slide)
+                <div class="slide @if ($i === 0) on @endif" role="group" aria-roledescription="slide" aria-label="{{ $i + 1 }} dari {{ count($slides) }}" data-hero-slide @if ($i > 0) aria-hidden="true" inert @endif>
+                    <div class="slide-img">
+                        <img src="{{ asset($slide['src']) }}" alt="{{ $slide['alt'] }}" @if ($i === 0) fetchpriority="high" @else loading="lazy" @endif>
                     </div>
-                @endif
-            </div>
+                    <div class="slide-copy">
+                        <div class="eyebrow"><span class="little-dot"></span>{{ $slide['eyebrow'] }}</div>
+                        @if ($i === 0)
+                            <h1 class="hero-title" id="judul-beranda">{{ $slide['title'] }}<br><em>{{ $slide['em'] }}</em></h1>
+                        @else
+                            <h2 class="hero-title">{{ $slide['title'] }}<br><em>{{ $slide['em'] }}</em></h2>
+                        @endif
+                        <div class="stroke" aria-hidden="true"></div>
+                        <p>{{ $slide['text'] }}</p>
+                        <div class="actions">
+                            <a class="btn primary" href="{{ $heroLink($slide['primary']['to']) }}">{{ $slide['primary']['label'] ?? $store->buttonLabel('view_menu') }} <span aria-hidden="true">↗</span></a>
+                            <a class="btn outline" href="{{ $heroLink($slide['secondary']['to']) }}">{{ $slide['secondary']['label'] }}</a>
+                        </div>
+                        <div class="hero-note">✳ {{ $slide['note'] }}</div>
+                    </div>
+                </div>
+            @endforeach
+            @if (count($slides) > 1)
+                <div class="hero-ctrl">
+                    <button type="button" data-hero-prev aria-label="Slide sebelumnya">←</button>
+                    <div class="hdots">
+                        @foreach ($slides as $i => $slide)
+                            <button type="button" data-hero-dot="{{ $i }}" aria-label="Slide {{ $i + 1 }}" aria-current="{{ $i === 0 ? 'true' : 'false' }}"></button>
+                        @endforeach
+                    </div>
+                    <button type="button" data-hero-next aria-label="Slide berikutnya">→</button>
+                </div>
+            @endif
         </section>
 
         {{-- Teks berjalan --}}
@@ -216,32 +243,8 @@
         <section class="market loc" id="lokasi" aria-labelledby="judul-lokasi">
             <div class="wrap loc-grid">
                 <div class="loc-map">
-                    <svg viewBox="0 0 742 460" role="img" aria-label="Ilustrasi peta lokasi dapur Halu">
-                        <rect width="742" height="420" fill="#efe2c9"/>
-                        <rect x="569" y="37" width="136" height="87" rx="10" fill="#d4e3b8"/>
-                        <text x="614" y="86" font-size="13" fill="#5b7a3a" font-family="sans-serif">Taman</text>
-                        <g fill="#fffaf3">
-                            <rect x="0" y="148" width="742" height="37"/>
-                            <rect x="0" y="272" width="742" height="37"/>
-                            <rect x="0" y="49" width="742" height="62"/>
-                            <rect x="74" y="0" width="111" height="420"/>
-                            <rect x="185" y="0" width="49" height="420"/>
-                            <rect x="346" y="0" width="25" height="420"/>
-                            <rect x="470" y="0" width="49" height="420"/>
-                        </g>
-                        <g fill="#e6d3b3">
-                            <rect x="259" y="198" width="72" height="42" rx="6"/><rect x="396" y="210" width="72" height="42" rx="6"/>
-                            <rect x="408" y="74" width="72" height="42" rx="6"/><rect x="247" y="74" width="72" height="42" rx="6"/>
-                            <rect x="569" y="198" width="72" height="42" rx="6"/><rect x="581" y="309" width="72" height="42" rx="6"/>
-                            <rect x="259" y="328" width="72" height="42" rx="6"/><rect x="408" y="309" width="72" height="42" rx="6"/>
-                        </g>
-                        <rect x="299" y="151" width="143" height="32" rx="16" fill="#fff" stroke="#d9c2a5"/>
-                        <text x="371" y="172" text-anchor="middle" font-size="14" font-weight="700" fill="#a12620" font-family="sans-serif">Dapur Halu</text>
-                        <path d="M371 255c-12-14-20-24-20-34a20 20 0 0 1 40 0c0 10-8 20-20 34z" fill="#a12620"/>
-                        <circle cx="371" cy="221" r="7" fill="#fffaf3"/>
-                        <rect y="420" width="742" height="40" fill="#fffaf3"/>
-                        <text x="14" y="445" font-size="12" fill="#765e50" font-family="sans-serif">Ilustrasi peta. Titik pasti ada di tombol "Petunjuk arah".</text>
-                    </svg>
+                    <svg viewBox="0 0 600 340" role="img" aria-label="Ilustrasi peta lokasi dapur Halu"><rect width="600" height="340" fill="#efe2c9"/><path d="M0 300C120 270 160 320 300 290S480 250 600 280V340H0Z" fill="#d6e3c4"/><rect x="460" y="30" width="110" height="70" rx="14" fill="#d6e3c4"/><text x="515" y="70" text-anchor="middle" font-size="12" fill="#5d7a45" font-family="DM Sans,Arial">Taman</text><path d="M60 0C90 80 40 160 110 220S120 320 150 340" stroke="#b9d3e3" stroke-width="14" fill="none"/><line x1="0" y1="120" x2="600" y2="150" stroke="#fff8ed" stroke-width="12" stroke-linecap="round"/><line x1="0" y1="250" x2="600" y2="220" stroke="#fff8ed" stroke-width="12" stroke-linecap="round"/><line x1="150" y1="0" x2="190" y2="340" stroke="#fff8ed" stroke-width="12" stroke-linecap="round"/><line x1="420" y1="0" x2="380" y2="340" stroke="#fff8ed" stroke-width="12" stroke-linecap="round"/><line x1="0" y1="40" x2="600" y2="90" stroke="#fff8ed" stroke-width="12" stroke-linecap="round"/><line x1="280" y1="0" x2="300" y2="340" stroke="#fff8ed" stroke-width="12" stroke-linecap="round"/><line x1="0" y1="120" x2="600" y2="150" stroke="#e5d2b9" stroke-width="1" stroke-dasharray="6 6"/><line x1="0" y1="250" x2="600" y2="220" stroke="#e5d2b9" stroke-width="1" stroke-dasharray="6 6"/><line x1="150" y1="0" x2="190" y2="340" stroke="#e5d2b9" stroke-width="1" stroke-dasharray="6 6"/><line x1="420" y1="0" x2="380" y2="340" stroke="#e5d2b9" stroke-width="1" stroke-dasharray="6 6"/><line x1="0" y1="40" x2="600" y2="90" stroke="#e5d2b9" stroke-width="1" stroke-dasharray="6 6"/><line x1="280" y1="0" x2="300" y2="340" stroke="#e5d2b9" stroke-width="1" stroke-dasharray="6 6"/><g fill="#e7d3b5"><rect x="210" y="160" width="58" height="34" rx="6"/><rect x="320" y="170" width="58" height="34" rx="6"/><rect x="330" y="60" width="58" height="34" rx="6"/><rect x="200" y="60" width="58" height="34" rx="6"/><rect x="460" y="160" width="58" height="34" rx="6"/><rect x="470" y="250" width="58" height="34" rx="6"/><rect x="210" y="265" width="58" height="34" rx="6"/><rect x="330" y="250" width="58" height="34" rx="6"/></g><g transform="translate(300 200)"><g class="pin-drop"><ellipse cx="0" cy="2" rx="12" ry="4" fill="#32241e" opacity=".25"/><path d="M0 0C-14-18-16-26-16-32a16 16 0 0 1 32 0c0 6-2 14-16 32Z" fill="#a12620" stroke="#fff8ed" stroke-width="3"/><circle cx="0" cy="-32" r="6" fill="#f5bd3c"/><g transform="translate(0 -62)"><rect x="-58" y="-16" width="116" height="26" rx="13" fill="#fff8ed" stroke="#a12620"/><text y="2" text-anchor="middle" font-size="13" font-weight="700" fill="#a12620" font-family="DM Sans,Arial">Dapur Halu</text></g></g></g></svg>
+                    <p class="map-note">Ilustrasi peta. Titik pasti ada di tombol "Petunjuk arah".</p>
                 </div>
                 <div class="loc-card">
                     <p class="eyebrow">MAMPIR KE DAPUR HALU</p>

@@ -148,5 +148,11 @@
             </div>
         </div>
     </footer>
+    @if ($waNumber)
+        <a class="wa-float" id="waFloat" href="https://wa.me/{{ $waNumber }}?text={{ rawurlencode('Halo admin Halu, saya mau tanya-tanya soal cemilan.') }}" target="_blank" rel="noopener" aria-label="Chat WhatsApp toko Halu">
+            <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9 10c.5 2 2 3.5 4 4l1.2-1.2 2 1-.6 1.6c-3.5 0-6.6-3-6.6-6.6L10.6 8l1 2Z" stroke-width="1.4"/></svg></i>
+            <span>Chat WA</span>
+        </a>
+    @endif
 </body>
 </html>

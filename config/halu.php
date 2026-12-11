@@ -8,12 +8,43 @@
  */
 return [
     'hero' => [
-        'eyebrow' => 'TEMAN NGEMIL KAMU',
-        'text' => 'Aneka cemilan pedas, gurih, dan renyah dari Bandung. Teman santai untuk setiap cerita dan suasana.',
-        'note' => 'Buat santai, nugas, atau sekadar pengen kriuk.',
-        // Tambah gambar lain di sini untuk mengaktifkan tombol geser hero.
+        // Tiga slide hero sesuai situs acuan dosen. Gambar ada di public/halu/img.
+        // `to` tombol: catalog | bundling | promo | whatsapp | kontak | category:<nama kategori>
+        // Slide pertama memakai label tombol "Lihat menu" dari Pengaturan toko bila `label` kosong.
         'slides' => [
-            ['src' => 'halu/img/hero.webp', 'alt' => 'Aneka cemilan Halu dalam kemasan'],
+            [
+                'src' => 'halu/img/hero.webp',
+                'alt' => 'Aneka cemilan Halu dalam kemasan di keranjang piknik',
+                'eyebrow' => 'TEMAN NGEMIL KAMU',
+                'title' => 'Ngemil dulu,',
+                'em' => 'baru lanjut!',
+                'text' => 'Aneka cemilan pedas, gurih, dan renyah dari Bandung. Teman santai untuk setiap cerita dan suasana.',
+                'note' => 'Buat santai, nugas, atau sekadar pengen kriuk.',
+                'primary' => ['label' => null, 'to' => 'catalog'],
+                'secondary' => ['label' => 'Lihat Paket Hemat', 'to' => 'bundling'],
+            ],
+            [
+                'src' => 'halu/img/bundle-wide.webp',
+                'alt' => 'Paket bundling berisi beberapa cemilan Halu',
+                'eyebrow' => 'PAKET BUNDLING',
+                'title' => 'Satu paket,',
+                'em' => 'banyak rasa!',
+                'text' => 'Makaroni, basreng, sosis, sampai usus dalam satu paket. Mulai Rp21.999 untuk 3 rasa.',
+                'note' => 'Pas buat rame-rame, arisan, atau stok di rumah.',
+                'primary' => ['label' => 'Lihat Paket Bundling', 'to' => 'bundling'],
+                'secondary' => ['label' => 'Semua Produk', 'to' => 'catalog'],
+            ],
+            [
+                'src' => 'halu/img/basreng.webp',
+                'alt' => 'Basreng daun jeruk dalam mangkuk',
+                'eyebrow' => 'KILOAN BUAT STOK',
+                'title' => 'Sekilo basreng,',
+                'em' => 'dua rasa!',
+                'text' => 'Basreng campur 1 kg: pilih pedas, original, atau campur keduanya.',
+                'note' => 'Dari dapur Halu di Bandung.',
+                'primary' => ['label' => 'Pilih Varian', 'to' => 'category:Basreng'],
+                'secondary' => ['label' => 'Tanya Admin', 'to' => 'whatsapp'],
+            ],
         ],
     ],
 

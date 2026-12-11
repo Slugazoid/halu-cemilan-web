@@ -22,6 +22,34 @@ class HomePromoPageTest extends TestCase
         StoreSetting::query()->sole()->forceFill(['is_published' => true])->save();
     }
 
+    public function test_home_hero_has_three_slides_without_a_pause_button(): void
+    {
+        $this->seedFigmaStore();
+
+        $this->get('/')->assertOk()
+            ->assertSee('Satu paket,', false)->assertSee('banyak rasa!')
+            ->assertSee('Sekilo basreng,', false)->assertSee('dua rasa!')
+            ->assertSee('Lihat Paket Bundling')->assertSee('Pilih Varian')->assertSee('Tanya Admin')
+            ->assertSee('halu/img/bundle-wide.webp', false)->assertSee('halu/img/basreng.webp', false)
+            ->assertSee('data-hero-dot="2"', false)
+            ->assertDontSee('Jeda', false)->assertDontSee('data-hero-toggle', false);
+    }
+
+    public function test_floating_whatsapp_button_uses_the_store_number(): void
+    {
+        $this->seedFigmaStore();
+        $number = StoreSetting::query()->sole()->whatsapp_number;
+
+        $this->get('/')->assertOk()
+            ->assertSee('class="wa-float"', false)
+            ->assertSee('https://wa.me/'.$number.'?text=', false)
+            ->assertSee('Chat WA');
+
+        StoreSetting::query()->sole()->forceFill(['whatsapp_number' => null])->save();
+
+        $this->get('/')->assertOk()->assertDontSee('class="wa-float"', false);
+    }
+
     public function test_home_has_every_figma_section(): void
     {
         $this->seedFigmaStore();
