@@ -29,7 +29,7 @@ class CheckoutService
      * Hitung ulang keranjang tanpa menyimpan apa pun.
      *
      * @param  list<array<string, mixed>>  $items
-     * @return array{lines: list<array<string, mixed>>, subtotal: int, promo: array<string, mixed>, total_estimate: int, total_weight_grams: int, changes: list<array{type: string, message: string}>}
+     * @return array{lines: list<array<string, mixed>>, gross_subtotal: int, product_discount: int, subtotal: int, promo: array<string, mixed>, total_estimate: int, total_weight_grams: int, changes: list<array{type: string, message: string}>}
      */
     public function review(array $items, ?string $promoCode = null, ?string $phone = null): array
     {
@@ -90,10 +90,13 @@ class CheckoutService
         }
 
         $subtotal = (int) array_sum(array_column($lines, 'line_total'));
+        $gross = (int) array_sum(array_map(fn (array $line): int => ($line['base_price'] + $line['options_extra']) * $line['quantity'], $lines));
         $promo = $this->reviewPromo($promoCode, $subtotal, $phone);
 
         return [
             'lines' => $lines,
+            'gross_subtotal' => $gross,
+            'product_discount' => max(0, $gross - $subtotal),
             'subtotal' => $subtotal,
             'promo' => $promo,
             'total_estimate' => max(0, $subtotal - $promo['discount']),
@@ -207,25 +210,25 @@ class CheckoutService
         return $order->refresh()->load('items');
     }
 
-    /** @return array{code: ?string, valid: bool, discount: int, reason: ?string, pending: bool} */
+    /**
+     * `pending` = nomor WhatsApp belum diisi: hanya aturan umum kode (minimal belanja, masa berlaku, kuota)
+     * yang dicek; batas per nomor dicek lagi saat pesanan dibuat. `shortfall` = kurang belanja berapa untuk minimal belanja.
+     *
+     * @return array{code: ?string, valid: bool, discount: int, reason: ?string, pending: bool, shortfall: ?int}
+     */
     private function reviewPromo(?string $promoCode, int $subtotal, ?string $phone): array
     {
         $code = strtoupper(trim((string) $promoCode));
-        $promo = ['code' => $code === '' ? null : $code, 'valid' => false, 'discount' => 0, 'reason' => null, 'pending' => false];
+        $promo = ['code' => $code === '' ? null : $code, 'valid' => false, 'discount' => 0, 'reason' => null, 'pending' => false, 'shortfall' => null];
 
         if ($code === '') {
             return $promo;
         }
 
         $normalized = PhoneNumber::normalize($phone);
-
-        if ($normalized === null) {
-            return [...$promo, 'reason' => 'Isi nomor WhatsApp yang valid dulu untuk memakai kode promo.', 'pending' => true];
-        }
-
         $result = $this->promos->validate($code, $subtotal, $normalized);
 
-        return [...$promo, 'valid' => $result['valid'], 'discount' => $result['discount'], 'reason' => $result['reason']];
+        return [...$promo, 'valid' => $result['valid'], 'discount' => $result['discount'], 'reason' => $result['reason'], 'pending' => $normalized === null, 'shortfall' => $result['shortfall'] ?? null];
     }
 
     /**
@@ -309,6 +312,8 @@ class CheckoutService
             'province' => $province->name,
             'postal_code' => $input['postal_code'] ?? $village?->postal_code,
             'landmark' => filled($input['landmark'] ?? null) ? trim($input['landmark']) : null,
+            'latitude' => isset($input['latitude'], $input['longitude']) ? round((float) $input['latitude'], 6) : null,
+            'longitude' => isset($input['latitude'], $input['longitude']) ? round((float) $input['longitude'], 6) : null,
         ], fn ($value) => $value !== null && $value !== '');
     }
 }

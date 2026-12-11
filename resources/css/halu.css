@@ -5364,3 +5364,27 @@ body:has(#v-beranda:not([hidden])) .site-foot {
     display: none;
   }
 }
+
+/* Peta pilih lokasi (Alamat kirim): Leaflet + OpenStreetMap, supaya titik yang dikirim ke admin akurat. */
+.mapbox {
+  height: 340px;
+}
+.mapbox.leaflet-container {
+  font: inherit;
+}
+.mapbox .hint {
+  z-index: 900;
+}
+.hl-pin {
+  background: none;
+  border: 0;
+}
+.hl-pin svg {
+  display: block;
+  filter: drop-shadow(0 2px 3px #32241e55);
+}
+@media (max-width: 600px) {
+  .mapbox {
+    height: 300px;
+  }
+}

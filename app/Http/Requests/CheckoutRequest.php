@@ -40,6 +40,9 @@ class CheckoutRequest extends FormRequest
             'address.postal_code' => ['nullable', 'digits:5'],
             'address.street_address' => ['required', 'string', 'max:150'],
             'address.landmark' => ['nullable', 'string', 'max:100'],
+            // Titik dari peta (opsional); batas kasar wilayah Indonesia.
+            'address.latitude' => ['nullable', 'numeric', 'between:-11.5,6.5', 'required_with:address.longitude'],
+            'address.longitude' => ['nullable', 'numeric', 'between:94,142', 'required_with:address.latitude'],
             'notes' => ['nullable', 'string', 'max:200'],
             'promo_code' => ['nullable', 'string', 'max:20'],
             'idempotency_key' => ['required', 'uuid'],
@@ -62,6 +65,8 @@ class CheckoutRequest extends FormRequest
             'address.postal_code' => 'kode pos',
             'address.street_address' => 'alamat lengkap',
             'address.landmark' => 'patokan',
+            'address.latitude' => 'titik peta',
+            'address.longitude' => 'titik peta',
             'notes' => 'catatan',
             'promo_code' => 'kode promo',
             'items' => 'keranjang',

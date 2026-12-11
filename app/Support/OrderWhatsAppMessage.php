@@ -47,6 +47,10 @@ final class OrderWhatsAppMessage
             $lines[] = 'Patokan: '.$address['landmark'];
         }
 
+        if (isset($address['latitude'], $address['longitude'])) {
+            $lines[] = 'Titik peta: https://maps.google.com/?q='.$address['latitude'].','.$address['longitude'];
+        }
+
         $lines[] = 'Total berat: '.number_format($order->total_weight_grams, 0, ',', '.').' g';
         $lines[] = '';
         $lines[] = 'Pesanan:';

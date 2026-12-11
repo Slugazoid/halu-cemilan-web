@@ -3,18 +3,24 @@
 namespace App\Support;
 
 use App\Models\Order;
+use App\Models\StoreSetting;
+use Carbon\CarbonInterface;
 
 /**
- * Kode pesanan berurutan HC-0001, HC-0002, … (BR-22).
- * Panggil di dalam transaksi pembuatan pesanan; tabrakan kode ditangani pemanggil lewat unique index.
+ * Kode pesanan {awalan}-YYMMDD-0001, … (nomor urut per hari, mengikuti desain Figma). Awalan dari Pengaturan toko, bawaan HLU.
+ * Pesanan lama berkode HC-xxxx tetap valid. Panggil di dalam transaksi pembuatan pesanan;
+ * tabrakan kode ditangani pemanggil lewat unique index.
  */
 final class OrderCode
 {
-    public static function next(): string
+    public static function next(?CarbonInterface $at = null): string
     {
-        $last = Order::query()->lockForUpdate()->where('code', 'like', 'HC-%')->orderByDesc('id')->value('code');
-        $number = $last !== null && preg_match('/^HC-(\d+)$/', $last, $matches) ? (int) $matches[1] : 0;
+        $store = StoreSetting::query()->first();
+        $label = $store !== null && preg_match('/^[A-Z]{2,3}$/', (string) $store->order_code_prefix) ? $store->order_code_prefix : 'HLU';
+        $prefix = $label.'-'.($at ?? now())->format('ymd').'-';
+        $last = Order::query()->lockForUpdate()->where('code', 'like', $prefix.'%')->orderByDesc('code')->value('code');
+        $number = $last !== null && preg_match('/-(\d+)$/', $last, $matches) ? (int) $matches[1] : 0;
 
-        return sprintf('HC-%04d', $number + 1);
+        return sprintf('%s%04d', $prefix, $number + 1);
     }
 }

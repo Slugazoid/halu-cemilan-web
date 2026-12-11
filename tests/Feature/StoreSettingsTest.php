@@ -29,9 +29,9 @@ class StoreSettingsTest extends TestCase
             ->assertSee('Nomor WhatsApp harus diawali 628');
     }
 
-    public function test_order_code_prefix_is_uppercased_and_defaults_to_hc(): void
+    public function test_order_code_prefix_is_uppercased_and_defaults_to_hlu(): void
     {
-        foreach (['ab' => 'AB', '' => 'HC'] as $input => $expected) {
+        foreach (['ab' => 'AB', '' => 'HLU'] as $input => $expected) {
             Livewire::test(StoreSettings::class, ['section' => 'pengaturan'])
                 ->set('fields.whatsapp_number', '081234567890')
                 ->set('fields.order_code_prefix', $input)

@@ -24,7 +24,7 @@ class SeederTest extends TestCase
         $store = StoreSetting::current();
 
         $this->assertSame('Halu Cemilan Instan', $store->name);
-        $this->assertSame('HC', $store->order_code_prefix);
+        $this->assertSame('HLU', $store->order_code_prefix);
         $this->assertSame(0, $store->order_sequence);
         $this->assertMatchesRegularExpression('/^628\d{8,13}$/', $store->whatsapp_number);
         $this->assertTrue($store->is_published);

@@ -10,12 +10,13 @@ use App\Models\Order;
 use App\Models\PromoCode;
 use App\Models\Province;
 use App\Models\Regency;
+use App\Models\StoreSetting;
 use App\Models\Village;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
-/** Alur pesan tanpa akun: keranjang → tinjau → pesanan HC-xxxx → WhatsApp. */
+/** Alur pesan tanpa akun: keranjang → alamat → tinjau → pesanan HLU-YYMMDD-xxxx → WhatsApp. */
 class CheckoutTest extends TestCase
 {
     use LazilyRefreshDatabase;
@@ -23,6 +24,7 @@ class CheckoutTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->travelTo('2026-12-10 10:00:00');
         $this->withoutVite();
         $this->seed();
         Province::updateOrCreate(['code' => '32'], ['name' => 'Jawa Barat']);
@@ -66,7 +68,10 @@ class CheckoutTest extends TestCase
 
     public function test_checkout_page_is_noindex_and_cart_ui_is_on_storefront(): void
     {
-        $this->get(route('store.checkout'))->assertOk()->assertSee('noindex', false)->assertSee('data-checkout-form', false);
+        $this->get(route('store.checkout'))->assertOk()->assertSee('noindex', false)->assertSee('data-checkout-form', false)
+            ->assertSee('2. Alamat kirim')->assertSee('Pilih dari peta')->assertSee('Kirim Pesanan');
+        $this->get(route('store.cart'))->assertOk()->assertSee('noindex', false)->assertSee('data-cart-page', false)
+            ->assertSee('1. Detail pesanan')->assertSee('Lanjut ke alamat kirim');
         $this->get('/')->assertOk()->assertSee('data-cart-open', false)->assertSee('data-cart-panel', false)
             ->assertSee('data-variant-dialog', false)->assertSee('data-detail-dialog', false);
     }
@@ -119,30 +124,30 @@ class CheckoutTest extends TestCase
         $response->assertJsonPath('subtotal', $menu->price * 2)->assertJsonPath('lines.0.unit_total', $menu->price);
     }
 
-    public function test_order_is_created_with_sequential_code_and_whatsapp_link(): void
+    public function test_order_is_created_with_daily_sequential_code_and_whatsapp_link(): void
     {
         $menu = $this->menu();
 
         $first = $this->postJson(route('store.checkout.store'), $this->payload())->assertCreated();
-        $first->assertJsonPath('order_code', 'HC-0001');
+        $first->assertJsonPath('order_code', 'HLU-261210-0001');
         $second = $this->postJson(route('store.checkout.store'), $this->payload(['idempotency_key' => '22222222-2222-4222-8222-222222222222']))->assertCreated();
-        $second->assertJsonPath('order_code', 'HC-0002');
+        $second->assertJsonPath('order_code', 'HLU-261210-0002');
 
-        $order = Order::query()->where('code', 'HC-0001')->firstOrFail();
+        $order = Order::query()->where('code', 'HLU-261210-0001')->firstOrFail();
         $this->assertSame($menu->price * 2, $order->subtotal);
         $this->assertSame('Jawa Barat', $order->address_snapshot['province']);
         $this->assertNull($order->customer_id);
 
         $url = $first->json('whatsapp_url');
         $this->assertStringStartsWith('https://wa.me/628', $url);
-        $this->assertStringContainsString('HC-0001', rawurldecode($url));
+        $this->assertStringContainsString('HLU-261210-0001', rawurldecode($url));
         $this->assertStringContainsString('Budi', rawurldecode($url));
     }
 
     public function test_same_idempotency_key_returns_the_same_order(): void
     {
         $this->postJson(route('store.checkout.store'), $this->payload())->assertCreated();
-        $this->postJson(route('store.checkout.store'), $this->payload())->assertOk()->assertJsonPath('order_code', 'HC-0001');
+        $this->postJson(route('store.checkout.store'), $this->payload())->assertOk()->assertJsonPath('order_code', 'HLU-261210-0001');
 
         $this->assertDatabaseCount('orders', 1);
     }
@@ -208,8 +213,87 @@ class CheckoutTest extends TestCase
     {
         $this->postJson(route('store.checkout.store'), $this->payload())->assertCreated();
 
-        $this->get('/terkirim/HC-0001')->assertForbidden();
-        $this->get(URL::signedRoute('store.sent', ['order' => 'HC-0001']))->assertOk()
-            ->assertSee('Pesanan siap')->assertSee('HC-0001')->assertSee('wa.me', false)->assertSee('noindex', false);
+        $this->get('/terkirim/HLU-261210-0001')->assertForbidden();
+        $this->get(URL::signedRoute('store.sent', ['order' => 'HLU-261210-0001']))->assertOk()
+            ->assertSee('Pesanan siap')->assertSee('Rincian pesanan')->assertSee('Lihat isi pesan WhatsApp')->assertSee('HLU-261210-0001')->assertDontSee('Rp 4', false)->assertSee('wa.me', false)->assertSee('noindex', false);
+    }
+
+    public function test_order_code_restarts_each_day_and_keeps_old_codes_valid(): void
+    {
+        Order::factory()->create(['code' => 'HC-0099']);
+        $this->postJson(route('store.checkout.store'), $this->payload())->assertCreated()->assertJsonPath('order_code', 'HLU-261210-0001');
+
+        $this->travelTo('2026-12-11 00:05:00');
+        $this->postJson(route('store.checkout.store'), $this->payload(['idempotency_key' => '55555555-5555-4555-8555-555555555555']))
+            ->assertCreated()->assertJsonPath('order_code', 'HLU-261211-0001');
+        $this->assertDatabaseHas('orders', ['code' => 'HC-0099']);
+    }
+
+    public function test_order_code_uses_the_prefix_from_store_settings(): void
+    {
+        StoreSetting::query()->update(['order_code_prefix' => 'AB']);
+
+        $this->postJson(route('store.checkout.store'), $this->payload())->assertCreated()->assertJsonPath('order_code', 'AB-261210-0001');
+    }
+
+    public function test_map_pin_is_saved_and_sent_in_the_whatsapp_message(): void
+    {
+        $response = $this->postJson(route('store.checkout.store'), $this->payload(['address' => ['latitude' => -6.8915432, 'longitude' => 107.6106789]]))->assertCreated();
+
+        $order = Order::query()->firstOrFail();
+        $this->assertSame(-6.891543, $order->address_snapshot['latitude']);
+        $this->assertSame(107.610679, $order->address_snapshot['longitude']);
+        $this->assertStringContainsString('Titik peta: https://maps.google.com/?q=-6.891543,107.610679', rawurldecode($response->json('whatsapp_url')));
+
+        $this->get($response->json('sent_url'))->assertOk()->assertSee('Titik peta ikut dikirim');
+    }
+
+    public function test_map_pin_must_be_in_indonesia_and_come_as_a_pair(): void
+    {
+        $this->postJson(route('store.checkout.store'), $this->payload(['address' => ['latitude' => 51.5, 'longitude' => -0.12]]))
+            ->assertStatus(422)->assertJsonValidationErrors(['address.latitude', 'address.longitude']);
+        $this->postJson(route('store.checkout.store'), $this->payload(['address' => ['latitude' => -6.9]]))
+            ->assertStatus(422)->assertJsonValidationErrors('address.longitude');
+        $this->assertDatabaseCount('orders', 0);
+    }
+
+    public function test_order_without_pin_has_no_coordinates(): void
+    {
+        $this->postJson(route('store.checkout.store'), $this->payload())->assertCreated();
+
+        $this->assertArrayNotHasKey('latitude', Order::query()->firstOrFail()->address_snapshot);
+    }
+
+    public function test_review_returns_gross_subtotal_and_product_discount(): void
+    {
+        $menu = $this->menu();
+        $discount = Discount::create(['name' => 'Promo web', 'type' => 'percent', 'value' => 10, 'is_active' => true, 'starts_at' => now()->subDay()]);
+        $discount->menuItems()->attach($menu);
+
+        $review = $this->postJson(route('store.checkout.review'), ['items' => $this->payload()['items']])->assertOk();
+
+        $net = $review->json('subtotal');
+        $this->assertSame($menu->price * 2, $review->json('gross_subtotal'));
+        $this->assertLessThan($menu->price * 2, $net);
+        $this->assertSame($menu->price * 2 - $net, $review->json('product_discount'));
+        $review->assertJsonPath('lines.0.base_price', $menu->price);
+    }
+
+    public function test_promo_preview_without_phone_checks_general_rules_only(): void
+    {
+        PromoCode::query()->create(['code' => 'MINIMAL', 'type' => 'fixed', 'value' => 5000, 'min_spend' => 500000, 'starts_at' => now()->subDay(), 'is_active' => true]);
+        PromoCode::query()->create(['code' => 'BEBAS', 'type' => 'fixed', 'value' => 1000, 'starts_at' => now()->subDay(), 'is_active' => true]);
+        $items = $this->payload()['items'];
+        $subtotal = $this->menu()->price * 2;
+
+        $this->postJson(route('store.checkout.review'), ['items' => $items, 'promo_code' => 'bebas'])->assertOk()
+            ->assertJsonPath('promo.valid', true)->assertJsonPath('promo.pending', true)->assertJsonPath('promo.discount', 1000)
+            ->assertJsonPath('total_estimate', $subtotal - 1000);
+
+        $this->postJson(route('store.checkout.review'), ['items' => $items, 'promo_code' => 'MINIMAL'])->assertOk()
+            ->assertJsonPath('promo.valid', false)->assertJsonPath('promo.shortfall', 500000 - $subtotal);
+
+        $this->postJson(route('store.checkout.review'), ['items' => $items, 'promo_code' => 'BEBAS', 'customer_phone' => '081234567890'])->assertOk()
+            ->assertJsonPath('promo.valid', true)->assertJsonPath('promo.pending', false);
     }
 }
