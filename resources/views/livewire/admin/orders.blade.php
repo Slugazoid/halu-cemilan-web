@@ -127,7 +127,7 @@
                             </td>
                             <td class="px-4 py-3">
                                 <p class="max-w-56 truncate font-medium" title="{{ $order->customer_name }}">{{ $order->customer_name }}</p>
-                                <p class="mt-1 text-xs text-zinc-500">{{ $order->customer_phone }}</p>
+                                <p class="mt-1 text-xs text-zinc-500">{{ \App\Support\PhoneNumber::display($order->customer_phone) }}</p>
                             </td>
                             <td class="whitespace-nowrap px-4 py-3">
                                 <p>{{ $order->created_at->timezone(config('app.timezone'))->format('d M Y') }}</p>

@@ -13,6 +13,7 @@ use Database\Seeders\OrderDemoSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class AdminOrderListTest extends TestCase
@@ -144,6 +145,39 @@ class AdminOrderListTest extends TestCase
             ->set('fromDate', now()->toDateString())->set('toDate', now()->toDateString())
             ->call('applyFilters')->assertHasNoErrors()->assertSee($match->code)->assertDontSee($other->code)
             ->call('clearFilters')->assertSee($other->code);
+    }
+
+    #[TestWith(['081234567890'])]
+    #[TestWith(['0812-3456-7890'])]
+    #[TestWith(['+62 812 3456 7890'])]
+    #[TestWith(['6281234567890'])]
+    #[TestWith(['0812'])]
+    #[TestWith(['890'])]
+    public function test_phone_search_accepts_displayed_and_international_formats(string $search): void
+    {
+        $this->actingAs(Admin::factory()->create(), 'admin');
+        $match = Order::factory()->create(['code' => 'HC-0101', 'customer_phone' => '6281234567890']);
+        $other = Order::factory()->create(['code' => 'HC-0202', 'customer_phone' => '6281399999999']);
+
+        Livewire::test(Orders::class)->set('search', $search)->assertHasNoErrors()
+            ->assertViewHas('orders', fn ($orders) => $orders->total() === 1 && $orders->first()->id === $match->id)
+            ->assertSee('0812-3456-7890')->assertDontSee($other->code)
+            ->call('applyFilters')->assertHasNoErrors()->assertSee($match->code)->assertDontSee($other->code);
+
+        $this->assertSame('6281234567890', $match->refresh()->customer_phone);
+    }
+
+    public function test_normalized_phone_search_still_respects_status_and_date_filters(): void
+    {
+        $this->freezeTime();
+        $this->actingAs(Admin::factory()->create(), 'admin');
+        $match = Order::factory()->create(['customer_phone' => '6281234567890', 'status' => OrderStatus::Processing]);
+        Order::factory()->create(['customer_phone' => '6281234567890', 'status' => OrderStatus::Cancelled]);
+        Order::factory()->create(['customer_phone' => '6281234567890', 'status' => OrderStatus::Processing, 'created_at' => now()->subDays(2)]);
+
+        Livewire::test(Orders::class)->set('statusFilter', 'diproses')->set('fromDate', now()->toDateString())
+            ->set('search', '0812-3456-7890')->assertHasNoErrors()
+            ->assertViewHas('orders', fn ($orders) => $orders->total() === 1 && $orders->first()->id === $match->id);
     }
 
     public function test_invalid_date_range_does_not_apply_filters(): void
