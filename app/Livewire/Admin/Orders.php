@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Services\OrderStatusService;
+use App\Support\PhoneNumber;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
@@ -37,6 +38,9 @@ class Orders extends Component
 
     public string $newStatus = '';
 
+    #[Locked]
+    public ?string $buyerPhone = null;
+
     /** @var list<string> */
     public array $selected = [];
 
@@ -46,6 +50,15 @@ class Orders extends Component
     public function boot(): void
     {
         Gate::forUser(auth('admin')->user())->authorize('manage-orders');
+    }
+
+    public function mount(?string $buyerPhone = null): void
+    {
+        if ($buyerPhone !== null) {
+            abort_unless(PhoneNumber::normalize($buyerPhone) === $buyerPhone, 404);
+            abort_unless(Order::query()->where('customer_phone', $buyerPhone)->exists(), 404);
+        }
+        $this->buyerPhone = $buyerPhone;
     }
 
     public function applyFilters(): void
@@ -125,6 +138,10 @@ class Orders extends Component
             'newStatus' => ['required', Rule::enum(OrderStatus::class)],
         ], ['selected.required' => 'Pilih setidaknya satu pesanan.']);
 
+        if ($this->buyerPhone !== null) {
+            abort_unless(Order::query()->where('customer_phone', $this->buyerPhone)->whereKey($data['selected'])->count() === count($data['selected']), 403);
+        }
+
         $count = $service->update($data['selected'], OrderStatus::from($data['newStatus']), auth('admin')->user());
         $this->selected = [];
         $this->newStatus = '';
@@ -135,6 +152,7 @@ class Orders extends Component
     private function query(): Builder
     {
         return Order::query()
+            ->when($this->buyerPhone !== null, fn (Builder $query) => $query->where('customer_phone', $this->buyerPhone))
             ->when($this->filters['search'] !== '', function (Builder $query): void {
                 $search = $this->filters['search'];
                 $term = '%'.$search.'%';
