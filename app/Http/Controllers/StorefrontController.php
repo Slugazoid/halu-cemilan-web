@@ -144,11 +144,34 @@ class StorefrontController extends Controller
     public function item(string $slug): View
     {
         $store = $this->publishedStore();
-        $item = MenuItem::query()->visible()->with('category')->where('slug', $slug)->firstOrFail();
+        $item = MenuItem::query()
+            ->visible()
+            ->whereHas('category')
+            ->with(['category.discounts', 'discounts', 'optionGroups.options'])
+            ->where('slug', $slug)
+            ->firstOrFail();
+
+        $pricing = app(MenuPricingService::class);
+        $card = MenuCardPresenter::make($item, $pricing);
+        $promo = $pricing->cardPricing($item);
+
+        // 3–4 menu terkait: utamakan kategori yang sama, lalu lengkapi dari menu tampil lain (FR-119).
+        $relatedCards = MenuItem::query()
+            ->visible()
+            ->whereHas('category')
+            ->whereKeyNot($item->id)
+            ->with(['category.discounts', 'discounts', 'optionGroups.options'])
+            ->withExists('optionGroups as has_options')
+            ->orderByRaw('CASE WHEN category_id = ? THEN 0 ELSE 1 END', [$item->category_id])
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->limit(4)
+            ->get()
+            ->map(fn (MenuItem $related) => MenuCardPresenter::make($related, $pricing));
 
         $seo = SeoMeta::item($store, $item);
 
-        return view('store.item', compact('store', 'item', 'seo'));
+        return view('store.item', compact('store', 'item', 'card', 'promo', 'relatedCards', 'seo'));
     }
 
     public function legal(Request $request): View

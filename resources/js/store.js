@@ -1020,6 +1020,112 @@ function initCheckout() {
     else runReview();
 }
 
+/* ---------- Halaman detail menu (/menu/{slug}) ---------- */
+
+function initDetailPage() {
+    const form = $('[data-item-detail-form]');
+    if (!form || !form.dataset.menu) return;
+
+    let menu;
+    try {
+        menu = JSON.parse(form.dataset.menu);
+    } catch {
+        return;
+    }
+
+    let quantity = 1;
+    const priceNode = $('[data-detail-price]');
+    const wasNode = $('[data-detail-was]');
+    const summaryNode = $('[data-detail-summary]');
+    const weightNode = $('[data-detail-weight]');
+    const qtyNode = $('[data-detail-qty]', form);
+    const minus = $('[data-qty-minus]', form);
+    const plus = $('[data-qty-plus]', form);
+    const noteInput = $('[data-detail-note]', form);
+    const submitLabel = $('[data-detail-submit-label]', form);
+    const errorNode = $('[data-detail-error]', form);
+    const baseLabel = form.dataset.submitLabel || config.labels.addToCart || 'Tambah ke keranjang';
+    const formatPrice = (amount) => `Rp ${Number(amount).toLocaleString('id-ID')}`;
+
+    const groupName = (group) => (SIZE_GROUP.test(group.name) ? 'berat' : group.name.toLowerCase());
+    const checkedOption = (group) => {
+        const input = form.querySelector(`input[name="group-${group.id}"]:checked`);
+        return input && input.value ? group.options.find((o) => String(o.id) === input.value) ?? null : null;
+    };
+    const picks = () => menu.option_groups.map((group) => ({ group, option: checkedOption(group) })).filter(({ option }) => option);
+
+    function refresh() {
+        const chosen = picks();
+        const extraPrice = chosen.reduce((sum, { option }) => sum + option.extra_price, 0);
+        const extraWeight = chosen.reduce((sum, { option }) => sum + option.extra_weight_grams, 0);
+        const unit = menu.unit_price + extraPrice;
+        const was = menu.unit_price < menu.base_price ? menu.base_price + extraPrice : null;
+        const grams = menu.weight_grams + extraWeight;
+        const weight = weightText(grams);
+        const names = chosen.filter(({ group }) => !SIZE_GROUP.test(group.name)).map(({ option }) => option.name);
+
+        if (priceNode) priceNode.textContent = formatPrice(unit);
+        if (wasNode) {
+            wasNode.textContent = was ? formatPrice(was) : '';
+            wasNode.hidden = !was;
+        }
+        if (summaryNode) summaryNode.textContent = [weight, ...names].join(' · ');
+        if (weightNode) weightNode.textContent = grams >= 1000 ? `${weight} (${grams} g)` : `${grams} g`;
+        if (qtyNode) qtyNode.textContent = quantity;
+        if (minus) minus.disabled = quantity <= 1;
+        if (plus) plus.disabled = quantity >= MAX_QTY;
+        if (submitLabel) submitLabel.textContent = `${baseLabel} · ${formatPrice(unit * quantity)}`;
+        if (errorNode) errorNode.hidden = true;
+    }
+
+    form.addEventListener('change', (event) => {
+        if (event.target.matches('[data-option-input]')) refresh();
+    });
+    minus?.addEventListener('click', () => {
+        quantity = Math.max(1, quantity - 1);
+        refresh();
+    });
+    plus?.addEventListener('click', () => {
+        quantity = Math.min(MAX_QTY, quantity + 1);
+        refresh();
+    });
+
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const missing = menu.option_groups.find((group) => group.is_required && !checkedOption(group));
+        if (missing) {
+            if (errorNode) {
+                errorNode.textContent = `Pilih ${groupName(missing)} dulu.`;
+                errorNode.hidden = false;
+            }
+            form.querySelector(`input[name="group-${missing.id}"]`)?.focus();
+            return;
+        }
+
+        addToCart({
+            menu_id: menu.id,
+            name: menu.name,
+            slug: menu.slug,
+            photo_url: menu.photo_url,
+            base_price: menu.base_price,
+            unit_price: menu.unit_price,
+            weight_grams: menu.weight_grams,
+            options: picks().map(({ group, option }) => ({
+                group_id: group.id,
+                group_name: group.name,
+                option_id: option.id,
+                name: option.name,
+                extra_price: option.extra_price,
+                extra_weight_grams: option.extra_weight_grams,
+            })),
+            notes: noteInput?.value ?? '',
+            quantity,
+        });
+    });
+
+    refresh();
+}
+
 /* ---------- Mulai ---------- */
 
 function start() {
@@ -1027,6 +1133,7 @@ function start() {
     initDialogs();
     initCartPanel();
     initAddButtons();
+    initDetailPage();
     initCartPage();
     initCheckout();
     document.addEventListener('cart:change', renderCart);
